@@ -1,0 +1,108 @@
+name: Assemble verified native art recovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      native_run:
+        description: Completed run with successful native compile and checkpoint upload
+        type: string
+        required: true
+      native_source:
+        description: Exact compiled source commit
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aera-art-native-assembly
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NATIVE_RUN: ${{ inputs.native_run }}
+      NATIVE_SOURCE: ${{ inputs.native_source }}
+      GITEE_REPOSITORY: zaomi/android_device_oneplus_art-AERA
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: AERA-Recovery/android_bootable_recovery
+          ref: 1cabc50919d2587ba986f679f946f52963130fc1
+          path: packaging/bootable/recovery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: AERA-Recovery/android_vendor_recovery
+          ref: 0a060cf8c9d07961f3c468adb913b2997e7a390a
+          path: packaging/vendor/recovery
+          persist-credentials: false
+      - name: Install packaging dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lz4 xz-utils zip unzip openjdk-17-jre-headless
+      - name: Verify and restore the exact native build checkpoint
+        run: |
+          python3 -B tools/prepare_art_native_assembly.py "$NATIVE_RUN" "$NATIVE_SOURCE" "$RUNNER_TEMP/native-assembly"
+          python3 -B tools/patch_art_core.py "$GITHUB_WORKSPACE/packaging" --runtime-only
+      - name: Repack the recovery CPIO and preserve the stock vendor boot components
+        run: |
+          release_dir="$RUNNER_TEMP/aera-art-release"
+          mkdir -p "$release_dir"
+          python3 -B tools/repack_art_runtime.py \
+            --native-image "$RUNNER_TEMP/native-assembly/native/vendor_boot.img" \
+            --packer "$GITHUB_WORKSPACE/packaging/bootable/recovery/runtime_compression/pack_ramdisk.py" \
+            --components "$GITHUB_WORKSPACE/prebuilt/vendor_boot" \
+            --output-image "$release_dir/AERA-art-aera-17.0-vendor_boot.img" \
+            --output-fragment "$RUNNER_TEMP/recovery.cpio.lz4" \
+            --report "$release_dir/vendor-boot-verification.json"
+      - name: Sign the native AERA installer and prepare update catalogs
+        run: |
+          set -euo pipefail
+          release_dir="$RUNNER_TEMP/aera-art-release"
+          native_dir="$RUNNER_TEMP/native-assembly"
+          package_dir="$RUNNER_TEMP/aera-art-installer"
+          mkdir -p "$package_dir"
+          source_zips=("$native_dir/native"/AERA-*-art.zip)
+          test "${#source_zips[@]}" -eq 1
+          unzip -q "${source_zips[0]}" -d "$package_dir"
+          cp "$release_dir/AERA-art-aera-17.0-vendor_boot.img" "$package_dir/recovery.img"
+          test -f "$package_dir/vendor_ramdisk_recovery.cpio"
+          cp "$RUNNER_TEMP/recovery.cpio.lz4" "$package_dir/vendor_ramdisk_recovery.cpio"
+          python3 -B tools/patch_art_installer.py "$package_dir"
+          (
+            cd "$package_dir"
+            zip -X -q -r "$release_dir/AERA-art-aera-17.0-recovery.zip" .
+          )
+          bash packaging/vendor/recovery/signature/sign_zip.sh -z "$release_dir/AERA-art-aera-17.0-recovery.zip"
+          cp "$native_dir/source/aera-resolved-manifest.xml" "$release_dir/"
+          cp "$native_dir/native/recovery/root/prop.default" "$release_dir/recovery-build.properties"
+          cp "$native_dir/BUILD_CHAIN.json" "$release_dir/"
+          printf '%s\n' "$NATIVE_SOURCE" > "$release_dir/SOURCE_COMMIT"
+          printf '%s\n' "$GITHUB_SHA" > "$release_dir/PACKAGE_COMMIT"
+          git show "$NATIVE_SOURCE:RELEASE_NOTES.md" > "$RUNNER_TEMP/native-release-notes.md"
+          (
+            cd "$release_dir"
+            sha256sum AERA-art-aera-17.0-vendor_boot.img AERA-art-aera-17.0-recovery.zip > SHA256SUMS
+          )
+          native_number=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/native-assembly/BUILD_CHAIN.json"))["native_run_number"])')
+          release_tag="AERA-17.0-${native_number}-${NATIVE_SOURCE:0:8}"
+          python3 -B tools/prepare_aera_catalog.py "$release_dir" art "$GITHUB_REPOSITORY" \
+            "$GITEE_REPOSITORY" "$release_tag" "$RUNNER_TEMP/native-release-notes.md"
+          python3 -B tools/prepare_aera_gitee_recovery_assets.py "$release_dir" "$RUNNER_TEMP/art-mirror-assets" \
+            "$GITEE_REPOSITORY" "$GITHUB_REPOSITORY" "$release_tag" art
+      - name: Save the signed art recovery delivery
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-art-aera-17.0-${{ inputs.native_source }}
+          path: ${{ runner.temp }}/aera-art-release/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

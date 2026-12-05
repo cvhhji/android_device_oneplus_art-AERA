@@ -15,3 +15,5 @@
 压缩器的 bootstrap 依赖解析排除 vendor/art-abi 私有库目录：早期 init 与 ADB 使用 recovery 的系统 linker，OEM 服务在运行包解压后才使用私有 linker，不能因同名 libc 等库把两套 ABI 都留在未压缩的 bootstrap 中。
 
 vendor ramdisk 的规则通过 Make eval 生成，MKBOOTFS 必须延迟到目标执行时展开，才能采用 recovery 片段专用压缩器。先前立即展开绕过压缩导致 90.9 MB 片段无法与原厂平台、16K 片段共存；修正后在云端运行最小 Make 验证，并在最终封装前保留真实编译产物。
+
+第二轮压缩生效后片段仍超预算668352字节。将启动后才使用的sbin工具纳入运行包，同时保留init、shell、ADB、静态BusyBox及其早期依赖，重压缩节省1999045字节。基于已成功编译的云端checkpoint，逐项比较4107个运行文件的内容、权限、UID/GID和时间均一致；封装流程分别记录原生编译源码、run/job及封装源码，不重编已通过的原生二进制，不更改原厂其他片段。
