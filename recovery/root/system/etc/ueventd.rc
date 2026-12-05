@@ -14,7 +14,7 @@ subsystem drm
     dirname /dev/dri
 subsystem bsg
     devname uevent_devpath
-    dirname /dev/bsg
+    dirname /dev
 subsystem input
     devname uevent_devpath
     dirname /dev/input
@@ -85,6 +85,8 @@ subsystem vfio
 /dev/sched_boost          0660   root       system
 
 /dev/hbp_core 0660 root system
+/dev/ufs-bsg* 0600 system system
+/dev/0:0:0:49476 0600 system system
 /dev/hbp0 0660 root system
 /dev/hbp1 0660 root system
 /dev/tcm_hbp0 0660 root system

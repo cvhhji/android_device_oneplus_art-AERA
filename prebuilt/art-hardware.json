@@ -2,7 +2,7 @@
   "device": "art",
   "model": "PYB110",
   "source_vendor_boot_b_sha256": "ab2537cb2f97f2e6d33713df472ce152156aecbd776930d2817423aec81044fb",
-  "archive_sha256": "f7ff538394510fe1fdaad843660b61f37c944ab5b1c2daa994f079fd80d19a34",
+  "archive_sha256": "612b0bfbebf61bbe16e5f57c2f6bd195a6b2adb0f228bda9f3b688d4e716279d",
   "files": [
     {
       "path": "vendor/art-abi/bin/touch-hal",
@@ -3560,6 +3560,38 @@
         "libm.so",
         "libdl.so"
       ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libtensorflowlite_oplus.so",
+      "origin": "stock-Android17:odm/lib64/libtensorflowlite_oplus.so",
+      "bytes": 1775632,
+      "sha256": "0e851d5123c7f078555599c71b5f3c622e86b10d83342d157744b738a6a043a5",
+      "needed": [
+        "libm.so",
+        "liblog.so",
+        "libdl.so",
+        "libc.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/vendor.qti.hardware.display.snapalloc-impl.so",
+      "origin": "stock-Android17:vendor/lib64/vendor.qti.hardware.display.snapalloc-impl.so",
+      "bytes": 350856,
+      "sha256": "b8275077acf6c9905d9b0b79d7556c67e391b14b64d7ac341e20e6cd8044deba",
+      "needed": [
+        "liblog.so",
+        "libcutils.so",
+        "libutils.so",
+        "libbase.so",
+        "libjsoncpp.so",
+        "libdmabufheap.so",
+        "libvmmem.so",
+        "libsync.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
     }
   ],
   "dt_needed_closure_complete": true,
@@ -3574,12 +3606,12 @@
     {
       "filename": "art-hardware.tar.part001",
       "bytes": 33554432,
-      "sha256": "e5fc9bc71ad6abb5d3cddafc9a16886d8004bf8c7ec9c5cd9353d3179a556329"
+      "sha256": "370e5e0f59ef2faf8873014896aa2cd8e20c90566528c7acb2c55943beeead7d"
     },
     {
       "filename": "art-hardware.tar.part002",
-      "bytes": 5410816,
-      "sha256": "42fb2d756b23eb9552cb3137589cdf7c7a8e755ac68110cb1cae905d8d7d5dbf"
+      "bytes": 7540736,
+      "sha256": "e180eafe3e30072e3b06e9f28efbd0d92703d9a91244bc2e7acbe087e534ee94"
     }
   ],
   "binder_protocol": "SYST",
@@ -3592,5 +3624,9 @@
     "libtime_service.so",
     "libdrm.so",
     "vendor.qti.hardware.display.config-V7-ndk.so"
+  ],
+  "dynamic_touch_and_graphics_libraries": [
+    "libtensorflowlite_oplus.so",
+    "vendor.qti.hardware.display.snapalloc-impl.so"
   ]
 }

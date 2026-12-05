@@ -27,6 +27,7 @@ on fs
     exec_start aera-art-platform
 
 on property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager=running
+    start aera-thermal-guard
     start aera-art-touch-daemon
     start vendor.touch-aidl-2
     start vendor.health-default
@@ -38,7 +39,6 @@ on property:twrp.modules.loaded=true && property:vendor.aera.art.platform_ready=
 
 on property:post.decrypt.modules=true
     start aera-audio-bootstrap
-    start aera-thermal-guard
 
 service aera-art-platform /system/bin/sh /system/bin/aera-art-platform
     disabled

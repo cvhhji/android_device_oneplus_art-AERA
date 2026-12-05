@@ -22,13 +22,21 @@ def main():
             'if name.endswith(".so") and not name.startswith("vendor/art-abi/"):\n            by_basename.setdefault')
     replace(root / "runtime_compression/pack_ramdisk.py",
             '    entries = parse_cpio(data)\n    files = prepare_bootstrap(entries)',
-            '    entries = parse_cpio(data)\n'
+            '    entries = [entry for entry in parse_cpio(data) if entry.name not in {\n'
+            '        "vendor/etc/vintf/manifest/se_omapi.xml",\n'
+            '        "vendor/etc/vintf/manifest/android.hardware.wifi.supplicant.xml",\n'
+            '    }]\n'
             '    for entry in entries:\n'
             '        if entry.name.startswith("vendor/art-abi/bin/") and stat.S_ISREG(entry.fields[1]):\n'
             '            entry.fields[1] = stat.S_IFREG | 0o755\n'
             '    files = prepare_bootstrap(entries)')
     if sys.argv[2:] == ["--runtime-only"]:
         return
+    for service, arguments in (("keystore2", " /tmp/misc/keystore"), ("se_omapi", "")):
+        command = f"service {service} /system/bin/{service}{arguments}\n"
+        replace(root / f"etc/init/{service}.rc",
+                f"on late-init\n    start {service}\n\n{command}",
+                command + "    disabled\n")
     replace(android / "build/make/core/Makefile",
             '\t$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@',
             '\t$$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@')

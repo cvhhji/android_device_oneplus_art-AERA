@@ -7,5 +7,8 @@ esac
 shift
 payload=/vendor/art-abi/bin/$service_name
 LD_LIBRARY_PATH=/vendor/art-abi/lib64:/vendor/aera-stock-odm-lib64:/vendor/aera-stock-lib64
+case "$service_name" in
+    touch-hal|touch-daemon) LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/vendor/firmware/tp/pokemon ;;
+esac
 export LD_LIBRARY_PATH
 exec /vendor/art-abi/bin/linker64 "$payload" "$@"
