@@ -49,7 +49,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib libjsoncpp-dev \
             git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32readline-dev \
             lib32z1-dev libelf-dev libgl1-mesa-dev libncurses-dev libssl-dev \
             libxml2 libxml2-utils lz4 lzop openjdk-17-jdk pngcrush python3 \
@@ -168,7 +168,20 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_network_fallback.py" "$AERA_ROOT"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_rpc_channels.py" "$AERA_ROOT"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_radio_modes.py" "$AERA_ROOT"
+          python3 "$GITHUB_WORKSPACE/tools/patch_art_ota.py" "$AERA_ROOT"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_chinese.py" "$AERA_ROOT"
+
+      - name: Verify authenticated current-slot vendor boot repacking
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            vendor_boot_update/test_slot.cpp -o "$RUNNER_TEMP/art-slot-test"
+          "$RUNNER_TEMP/art-slot-test"
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            vendor_boot_update/main.cpp $(pkg-config --cflags --libs jsoncpp openssl) \
+            -o "$RUNNER_TEMP/aera-vendorboot-update-test"
+          ASAN_OPTIONS=quarantine_size_mb=16 python3 -B tools/tests/check_art_native_ota.py \
+            "$RUNNER_TEMP/aera-vendorboot-update-test" "$AERA_ROOT/vendor/recovery/signature" "$RUNNER_TEMP/native-ota-tests.json"
 
       - name: Verify modem firmware short-file reads
         run: |
@@ -223,6 +236,7 @@ jobs:
             ${{ env.AERA_OUT }}/target/product/art/vendor_boot.img
             ${{ env.AERA_OUT }}/target/product/art/AERA-*-art.zip
             ${{ env.AERA_OUT }}/target/product/art/recovery/root/prop.default
+            ${{ env.AERA_OUT }}/target/product/art/recovery/root/system/bin/aera-vendorboot-update
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -259,13 +273,18 @@ jobs:
             --built-vendor-boot "$product_dir/vendor_boot.img" \
             --output "$release_dir/$image_name" \
             --report "$release_dir/vendor-boot-verification.json"
+          cp "$product_dir/recovery/root/prop.default" "$release_dir/recovery-build.properties"
+          python3 "$GITHUB_WORKSPACE/tools/prepare_art_ota.py" "$release_dir" "$AERA_ROOT/vendor/recovery/signature"
           source_zips=("$product_dir"/AERA-*-art.zip)
           test "${#source_zips[@]}" -eq 1
           test -f "${source_zips[0]}"
           package_dir="$RUNNER_TEMP/aera-art-installer"
           mkdir -p "$package_dir"
           unzip -q "${source_zips[0]}" -d "$package_dir"
-          cp "$release_dir/$image_name" "$package_dir/recovery.img"
+          rm -f "$package_dir/recovery.img" "$package_dir/vendor_ramdisk_recovery.cpio"
+          cp "$release_dir/recovery.cpio" "$release_dir/recovery.cpio.sig" "$package_dir/"
+          cp "$product_dir/recovery/root/system/bin/aera-vendorboot-update" "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
+          chmod 0755 "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
           python3 "$GITHUB_WORKSPACE/tools/patch_art_installer.py" "$package_dir"
           (
             cd "$package_dir"
@@ -279,7 +298,7 @@ jobs:
           cp "$product_dir/recovery/root/prop.default" "$release_dir/recovery-build.properties"
           (
             cd "$release_dir"
-            sha256sum "$image_name" "$zip_name" > SHA256SUMS
+            sha256sum "$image_name" "$zip_name" recovery.cpio recovery.cpio.sig > SHA256SUMS
           )
           release_tag="AERA-17.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
           python3 "$GITHUB_WORKSPACE/tools/prepare_aera_catalog.py" \

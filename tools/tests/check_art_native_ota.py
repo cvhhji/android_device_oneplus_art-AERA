@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -54,6 +55,13 @@ def main():
                 first = next(entry for entry in parsed["fragments"] if entry["type"] != 2)
                 offset = struct.unpack_from("<I", first["entry"], 4)[0]
                 original[4096 + offset] ^= 0x66
+                table_start = art_vendor_boot.align(dtb_start + len(parsed["dtb"]), 4096)
+                table_size = struct.unpack_from("<I", original, 2112)[0]
+                bootconfig_start = art_vendor_boot.align(table_start + table_size, 4096)
+                assert parsed["bootconfig"]
+                original[bootconfig_start] ^= 0x20
+                metadata_start = struct.unpack_from(">Q", original, len(original) - 44)[0]
+                original[metadata_start + 128] ^= 0x33
             source.write_bytes(original)
             output = root / f"repacked-{variant}.img"
             run(f"current firmware layout {variant}", ["--repack", source, cpio, sidecar, output], True)
@@ -97,6 +105,28 @@ def main():
         sidecar.write_text(json.dumps(metadata))
         run("host cannot select or write a device slot", ["--install", cpio, sidecar], False)
         assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(current).digest()
+        release = root / "release"
+        release.mkdir()
+        (release / "AERA-art-aera-17.0-vendor_boot.img").write_bytes(current)
+        properties = "ro.build.date.utc_aera=1796500000\n"
+        (release / "recovery-build.properties").write_text(properties)
+        with zipfile.ZipFile(release / "AERA-art-aera-17.0-recovery.zip", "w") as package:
+            package.writestr("META-INF/debug/default.prop", properties)
+        for script, parameters in [
+            ("prepare_art_ota.py", [release, args.signing_directory]),
+            ("prepare_aera_catalog.py", [release, "art", "cvhhji/android_device_oneplus_art-AERA", "zaomi/android_device_oneplus_art-AERA", "AERA-test", repo / "RELEASE_NOTES.md"]),
+            ("prepare_aera_gitee_recovery_assets.py", [release, root / "mirror", "zaomi/android_device_oneplus_art-AERA", "cvhhji/android_device_oneplus_art-AERA", "AERA-test", "art"]),
+        ]:
+            subprocess.run([sys.executable, "-B", str(repo / "tools" / script), *map(str, parameters)], check=True, capture_output=True)
+        run("published payload signature contract", ["--verify", release / "recovery.cpio", release / "recovery.cpio.sig", "1796500000"], True)
+        entry = json.loads((release / "catalog.json").read_text())["devices"]["art"]
+        assert entry["filename"] == "recovery.cpio" and entry["target_partition"] == "vendor_boot"
+        assert entry["payload_type"] == "vendor_boot_recovery_cpio" and entry["fallback_url"].endswith("/recovery.cpio")
+        joined = b"".join((root / "mirror" / part["url"].split("/")[-1].split("?")[0]).read_bytes() for part in entry["ota_parts"])
+        assert joined == (release / "recovery.cpio").read_bytes()
+        assert (root / "mirror/recovery.cpio.sig").read_bytes() == (release / "recovery.cpio.sig").read_bytes()
+        assert (release / "catalog.json").read_bytes() == (release / "catalog-nightly.json").read_bytes()
+        cases.append({"name": "stable/nightly URLs and Gitee payload reconstruction", "passed": True})
     args.report.write_text(json.dumps({"passed": True, "cases": cases, "device_flash_executed": False}, indent=2) + "\n")
     print(json.dumps({"native_cases_passed": len(cases), "device_flash_executed": False}))
 

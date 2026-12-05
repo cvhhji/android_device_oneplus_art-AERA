@@ -153,11 +153,7 @@ std::string Slot() {
   Require(!getuid() && !geteuid() && Property("ro.bootmode") == "recovery", "Installation requires root art recovery");
   const auto device = Property("ro.product.device");
   Require(device == "art" || device == "OP64E1L1", "This recovery update only supports OnePlus 16 art");
-  auto suffix = Property("ro.boot.slot_suffix");
-  const auto slot = Property("ro.boot.slot");
-  if (suffix.empty() && (slot == "a" || slot == "b")) suffix = "_" + slot;
-  Require((suffix == "_a" || suffix == "_b") && (slot.empty() || slot == suffix.substr(1)), "Cannot determine the actual booted slot");
-  return suffix;
+  return BootedSlot(Property("ro.boot.slot_suffix"), Property("ro.boot.slot"));
 }
 std::string Node(const std::string &slot) {
   for (const auto *prefix : {"/dev/block/by-name/vendor_boot", "/dev/block/bootdevice/by-name/vendor_boot"}) {

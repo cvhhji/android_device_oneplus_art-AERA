@@ -65,6 +65,8 @@ jobs:
             --output-image "$release_dir/AERA-art-aera-17.0-vendor_boot.img" \
             --output-fragment "$RUNNER_TEMP/recovery.cpio.lz4" \
             --report "$release_dir/vendor-boot-verification.json"
+          cp "$RUNNER_TEMP/native-assembly/native/recovery/root/prop.default" "$release_dir/recovery-build.properties"
+          python3 -B tools/prepare_art_ota.py "$release_dir" "$GITHUB_WORKSPACE/packaging/vendor/recovery/signature"
       - name: Sign the native AERA installer and prepare update catalogs
         run: |
           set -euo pipefail
@@ -75,9 +77,10 @@ jobs:
           source_zips=("$native_dir/native"/AERA-*-art.zip)
           test "${#source_zips[@]}" -eq 1
           unzip -q "${source_zips[0]}" -d "$package_dir"
-          cp "$release_dir/AERA-art-aera-17.0-vendor_boot.img" "$package_dir/recovery.img"
-          test -f "$package_dir/vendor_ramdisk_recovery.cpio"
-          cp "$RUNNER_TEMP/recovery.cpio.lz4" "$package_dir/vendor_ramdisk_recovery.cpio"
+          rm -f "$package_dir/recovery.img" "$package_dir/vendor_ramdisk_recovery.cpio"
+          cp "$release_dir/recovery.cpio" "$release_dir/recovery.cpio.sig" "$package_dir/"
+          cp "$native_dir/native/recovery/root/system/bin/aera-vendorboot-update" "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
+          chmod 0755 "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
           python3 -B tools/patch_art_installer.py "$package_dir"
           (
             cd "$package_dir"
@@ -92,7 +95,7 @@ jobs:
           git show "$NATIVE_SOURCE:RELEASE_NOTES.md" > "$RUNNER_TEMP/native-release-notes.md"
           (
             cd "$release_dir"
-            sha256sum AERA-art-aera-17.0-vendor_boot.img AERA-art-aera-17.0-recovery.zip > SHA256SUMS
+            sha256sum AERA-art-aera-17.0-vendor_boot.img AERA-art-aera-17.0-recovery.zip recovery.cpio recovery.cpio.sig > SHA256SUMS
           )
           native_number=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/native-assembly/BUILD_CHAIN.json"))["native_run_number"])')
           release_tag="AERA-17.0-${native_number}-${NATIVE_SOURCE:0:8}"

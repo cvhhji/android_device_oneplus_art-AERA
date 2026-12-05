@@ -854,5 +854,17 @@
   "The modem left 5G-only mode. The data connection has been stopped": {
     "zh_CN": "调制解调器退出了仅 5G 模式，已停止数据连接",
     "zh_TW": "數據機離開了僅 5G 模式，已停止資料連線"
+  },
+  "The recovery.cpio signature is invalid": {
+    "zh_CN": "recovery.cpio 签名校验失败",
+    "zh_TW": "recovery.cpio 簽章驗證失敗"
+  },
+  "Updating the current vendor_boot recovery fragment": {
+    "zh_CN": "正在更新当前启动槽的 vendor_boot 恢复片段",
+    "zh_TW": "正在更新目前啟動槽的 vendor_boot 復原片段"
+  },
+  "%s  /  %s\n%s\n\nUpdate recovery in the booted vendor_boot slot. The current vendor_boot will be backed up before replacing its recovery fragment.": {
+    "zh_CN": "%s  /  %s\n%s\n\n将备份当前启动槽的 vendor_boot，并更新其中的恢复环境。",
+    "zh_TW": "%s  /  %s\n%s\n\n將備份目前啟動槽的 vendor_boot，並更新其中的復原環境。"
   }
 }

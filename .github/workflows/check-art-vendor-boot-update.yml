@@ -24,6 +24,9 @@ jobs:
         run: |
           set -euo pipefail
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            vendor_boot_update/test_slot.cpp -o "$RUNNER_TEMP/art-slot-test"
+          "$RUNNER_TEMP/art-slot-test"
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
             vendor_boot_update/main.cpp $(pkg-config --cflags --libs jsoncpp openssl) \
             -o "$RUNNER_TEMP/aera-vendorboot-update-test"
           ASAN_OPTIONS=quarantine_size_mb=16 python3 -B tools/tests/check_art_native_ota.py \

@@ -38,6 +38,12 @@ inline void PutBe64(Bytes &data, size_t offset, uint64_t value) {
   for (unsigned i = 0; i < 8; ++i) data[offset + i] = uint8_t(value >> ((7 - i) * 8));
 }
 inline uint64_t Align(uint64_t value) { return (value + 4095) & ~uint64_t(4095); }
+inline std::string BootedSlot(std::string suffix, const std::string &slot) {
+  if (suffix.empty() && (slot == "a" || slot == "b")) suffix = "_" + slot;
+  Require((suffix == "_a" || suffix == "_b") && (slot.empty() || slot == suffix.substr(1)),
+          "Cannot determine the actual booted slot");
+  return suffix;
+}
 struct Fragment { Bytes entry, data; };
 struct Image {
   Bytes header_page, dtb, bootconfig, vbmeta, footer;

@@ -5,11 +5,12 @@ package {
 cc_binary {
     name: "aera-vendorboot-update",
     recovery: true,
+    static_executable: true,
+    stl: "libc++_static",
     srcs: ["main.cpp"],
     cpp_std: "c++17",
     rtti: false,
     cppflags: ["-fexceptions"],
     cflags: ["-Wall", "-Wextra", "-Werror"],
-    static_libs: ["libjsoncpp"],
-    shared_libs: ["libcrypto"],
+    static_libs: ["libjsoncpp", "libcrypto"],
 }

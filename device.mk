@@ -15,6 +15,7 @@ PRODUCT_PACKAGES += \
     aera-cellular-provider \
     aera-gpu-probe \
     aera-art-wlan-mac \
+    aera-vendorboot-update \
     bootctl \
     curl \
     service \

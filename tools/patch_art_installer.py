@@ -14,32 +14,26 @@ def patch(source):
     replacement = '''AB_Install_Recovery() {
 \tcd "$EX_DIR" || abort "Cannot access the extracted AERA package."
 \t[ "$AERA_VENDOR_BOOT_RECOVERY" = 1 ] || abort "This art package requires vendor_boot."
-\t[ -f recovery.img ] || abort "The AERA vendor_boot image is missing."
-\t[ "$(head -c 8 recovery.img)" = VNDRBOOT ] || abort "Expected an art vendor_boot image."
-\ttmp=$($GETPROP ro.boot.slot_suffix)
-\tcase "$tmp" in
-\t    _a|_b) ;;
-\t    *)
-\t        tmp=$($GETPROP ro.boot.slot)
-\t        case "$tmp" in
-\t            a|b) tmp="_$tmp" ;;
-\t            *) abort "Cannot determine the booted slot; no partition was written." ;;
-\t        esac
-\t        ;;
-\tesac
-\tPART="/dev/block/by-name/vendor_boot$tmp"
-\t[ -b "$PART" ] || PART="/dev/block/bootdevice/by-name/vendor_boot$tmp"
-\t[ -b "$PART" ] || abort "The booted vendor_boot partition is missing."
-\tpart_size=$(blockdev --getsize64 "$PART") || abort "Cannot read vendor_boot size."
-\trec_size=$(FileSize recovery.img)
-\t[ "$part_size" = 100663296 ] && [ "$rec_size" = 100663296 ] || abort "Unexpected art vendor_boot size."
-\tui_print "- Installing AERA into vendor_boot$tmp only..."
-\tblockdev --setrw "$PART" || abort "Cannot open the booted vendor_boot partition."
-\tpackage_extract_file recovery.img "$PART" || abort "Writing the booted vendor_boot partition failed."
+\t[ -f recovery.cpio ] && [ -f recovery.cpio.sig ] || abort "The signed recovery.cpio payload is missing."
+\thelper="$EX_DIR/META-INF/com/google/android/aera-vendorboot-update"
+\t[ -f "$helper" ] || abort "The native vendor_boot updater is missing."
+\tchmod 0755 "$helper" || abort "Cannot prepare the native vendor_boot updater."
+\tui_print "- Updating recovery in the current vendor_boot slot..."
+\t"$helper" --install "$EX_DIR/recovery.cpio" "$EX_DIR/recovery.cpio.sig" >"$EX_DIR/vendor_boot-update.log" 2>&1 || {
+\t    cat "$EX_DIR/vendor_boot-update.log" >&2
+\t    abort "The current-slot vendor_boot update did not complete. Check the update log."
+\t}
+\tui_print "- The current vendor_boot was backed up and its updated recovery verified."
 \treturn
 }
 '''
-    source.write_text(text[:begin] + replacement + text[end:], encoding="utf-8", newline="\n")
+    text = text[:begin] + replacement.rstrip("\n") + text[end:]
+    match = re.search(r'^Install_Recovery\(\) \{\n.*?^\}', text, re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise ValueError("The native recovery installer dispatch changed")
+    text = text[:match.start()] + 'Install_Recovery() {\n\tAB_Install_Recovery\n}' + text[match.end():]
+    text = re.sub(r'^AERA_RESET_SETTINGS="[^"]*"$', 'AERA_RESET_SETTINGS="disabled"', text, flags=re.MULTILINE)
+    source.write_text(text, encoding="utf-8", newline="\n")
 
 
 def main():

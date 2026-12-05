@@ -23,11 +23,11 @@ AERA 的构建平台仍为上游 Android 16 分支。17.0 是产物名称，设�
 
 推送本分支会触发 GitHub Actions 的 Build AERA Recovery art。流程同步精确 revision 的 AERA 核心和依赖，编译 AERA，生成 vendor_boot 镜像及签名安装 ZIP，并保存摘要和核验报告。先核验 Actions artifact，再发布 Release 和镜像更新通道。
 
-GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json，GitHub Release 提供备用目录及完整签名安装包。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
+GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json。原生更新下载 recovery.cpio 和 recovery.cpio.sig，Gitee 分片在下载后自动重组，GitHub Release 提供完整载荷和备用地址。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
 
 art 源码不重复保存共享插件下载包；构建和运行时按签名插件源获取。
 
-打包保留参考镜像中全部非 recovery 片段、DTB、bootconfig、ramdisk 名称及 board ID。安装 ZIP 的两个入口都只更新实际启动的 vendor_boot 槽位，无法确定槽位时停止。
+首次刷入可使用完整 vendor_boot.img。后续原生更新和安装 ZIP 都读取当前启动槽的 vendor_boot，备份后只替换名为 recovery、类型为 2 的恢复片段，再打包并校验写回结果。当前镜像的其他片段、DTB、bootconfig、ramdisk 名称及 board ID 均保留；无法确定槽位、签名不符或片段超过空间预算时停止。原镜像备份保存在内部存储 AERA/Backups/vendor_boot。
 
 ## 上游同步
 

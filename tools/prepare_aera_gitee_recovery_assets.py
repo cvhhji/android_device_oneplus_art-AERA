@@ -81,6 +81,10 @@ def main() -> None:
     clear_output_directory(asset_dir)
     image_parts = split_file(image_path, asset_dir)
     package_parts = split_file(package_path, asset_dir)
+    payload_path = release_dir / "recovery.cpio" if device == "art" else package_path
+    payload_parts = split_file(payload_path, asset_dir) if device == "art" else package_parts
+    if device == "art":
+        shutil.copy2(release_dir / "recovery.cpio.sig", asset_dir / "recovery.cpio.sig")
     gitee_base = (
         f"https://gitee.com/{gitee_repository}/raw/aera-recovery-assets/"
     )
@@ -88,7 +92,7 @@ def main() -> None:
         return f"{gitee_base}{name}?build={release_tag}"
     github_package_url = (
         f"https://github.com/{github_repository}/releases/download/"
-        f"{release_tag}/{package_name}"
+        f"{release_tag}/{payload_path.name}"
     )
 
     def with_urls(parts: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -109,13 +113,15 @@ def main() -> None:
     if not isinstance(entry, dict):
         raise RuntimeError("Recovery update catalog does not contain " + device)
 
-    ota_parts = with_urls(package_parts)
-    entry["filename"] = package_name
-    entry["size"] = package_path.stat().st_size
-    entry["sha256"] = sha256(package_path)
+    ota_parts = with_urls(payload_parts)
+    entry["filename"] = payload_path.name
+    entry["size"] = payload_path.stat().st_size
+    entry["sha256"] = sha256(payload_path)
     entry["ota_url"] = ota_parts[0]["url"]
     entry["fallback_url"] = github_package_url
     entry["ota_parts"] = ota_parts
+    if device == "art":
+        entry["signature_url"] = gitee_url("recovery.cpio.sig")
 
     encoded_catalog = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
     for name in ("catalog.json", "catalog-nightly.json"):
@@ -129,7 +135,8 @@ def main() -> None:
     image_part_urls = [
         gitee_url(str(part["filename"])) for part in image_parts
     ]
-    package_part_urls = [part["url"] for part in ota_parts]
+    package_part_urls = [part["url"] for part in with_urls(package_parts)]
+    payload_part_urls = [part["url"] for part in ota_parts]
     manifest = {
         "schema": 1,
         "build_tag": release_tag,
@@ -143,13 +150,20 @@ def main() -> None:
             ],
         },
         "ota_package": {
-            "filename": package_name,
-            "size": package_path.stat().st_size,
-            "sha256": sha256(package_path),
+            "filename": payload_path.name,
+            "size": payload_path.stat().st_size,
+            "sha256": sha256(payload_path),
             "parts": ota_parts,
             "fallback_url": github_package_url,
         },
     }
+    if device == "art":
+        manifest["ota_package"]["payload_type"] = "vendor_boot_recovery_cpio"
+        manifest["ota_package"]["target_partition"] = "vendor_boot"
+        manifest["signature"] = {"filename": "recovery.cpio.sig", "url": gitee_url("recovery.cpio.sig"),
+                                 "sha256": sha256(release_dir / "recovery.cpio.sig")}
+        manifest["manual_installer"] = {"filename": package_name, "size": package_path.stat().st_size,
+                                        "sha256": sha256(package_path), "parts": with_urls(package_parts)}
     (asset_dir / "GITEE-ASSETS.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -163,8 +177,9 @@ def main() -> None:
     lines = [
         "AERA Recovery 17.0 Gitee raw downloads",
         "",
-        "OTA package (the recovery app downloads and joins these parts automatically):",
-        *package_part_urls,
+        "OTA payload (the recovery app downloads and joins these parts automatically):",
+        *payload_part_urls,
+        *([gitee_url("recovery.cpio.sig"), "", "Manual installer ZIP parts:", *package_part_urls] if device == "art" else []),
         "",
         "Recovery image parts:",
         *image_part_urls,
@@ -172,6 +187,7 @@ def main() -> None:
         "To join manually in Windows Command Prompt from the downloaded folder:",
         f"copy /b {image_copy} {image_name}",
         f"copy /b {package_copy} {package_name}",
+        *([f"copy /b {'+'.join(str(part['filename']) for part in payload_parts)} recovery.cpio"] if device == "art" else []),
         "Verify the joined image and package against SHA256SUMS before flashing.",
     ]
     (asset_dir / "GITEE-DOWNLOADS.txt").write_text(
