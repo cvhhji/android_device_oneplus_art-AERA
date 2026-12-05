@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 from patch_art_tftp import patch as patch_tftp
+from patch_art_browser_cgroups import patch as patch_browser_cgroups
 
 
 def replace(path, old, new):
@@ -34,6 +35,7 @@ def main():
     if sys.argv[2:] == ["--runtime-only"]:
         return
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
+    patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     for service, arguments in (("keystore2", " /tmp/misc/keystore"), ("se_omapi", "")):
         command = f"service {service} /system/bin/{service}{arguments}\n"
         replace(root / f"etc/init/{service}.rc",
