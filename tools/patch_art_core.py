@@ -12,7 +12,11 @@ def replace(path, old, new):
 
 
 def main():
-    root = Path(sys.argv[1]) / "bootable/recovery"
+    android = Path(sys.argv[1])
+    root = android / "bootable/recovery"
+    replace(android / "build/make/core/Makefile",
+            '\t$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@',
+            '\t$$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@')
     replace(root / "runtime_compression/pack_ramdisk.py",
             '"aera-device-runtime/", "vendor/aera-stock-lib64/",',
             '"aera-device-runtime/", "vendor/art-abi/", "vendor/aera-stock-lib64/",')

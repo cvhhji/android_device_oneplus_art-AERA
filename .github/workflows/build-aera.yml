@@ -56,6 +56,9 @@ jobs:
             python3-cryptography python3-requests python-is-python3 rsync schedtool squashfs-tools \
             unzip xsltproc zip zlib1g-dev
 
+      - name: Verify deferred vendor ramdisk compression integration
+        run: python3 -B -m unittest discover -s tools/tests -p test_art_build_integration.py -v
+
       - name: Restore Android compiler cache
         id: ccache-restore
         uses: actions/cache/restore@v4
@@ -190,6 +193,18 @@ jobs:
             fi
           done
           wait "$build_pid"
+
+      - name: Retain the native art build before final assembly
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-native-art-${{ github.sha }}
+          path: |
+            ${{ env.AERA_OUT }}/target/product/art/vendor_boot.img
+            ${{ env.AERA_OUT }}/target/product/art/AERA-*-art.zip
+            ${{ env.AERA_OUT }}/target/product/art/recovery/root/prop.default
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Report compiler cache statistics
         if: always()

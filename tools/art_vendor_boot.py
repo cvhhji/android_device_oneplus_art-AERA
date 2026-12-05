@@ -156,7 +156,8 @@ def pack(directory, recovery):
     original_size = len(output)
     vbmeta = blobs[manifest["vbmeta"]]
     if original_size + len(vbmeta) > manifest["partition_size"] - 64:
-        raise ValueError("AERA recovery does not fit alongside the unchanged platform and 16K fragments")
+        overflow = original_size + len(vbmeta) + 64 - manifest["partition_size"]
+        raise ValueError(f"AERA recovery fragment ({len(recovery)} bytes) exceeds its stock-preserving budget by {overflow} bytes")
     output.extend(vbmeta)
     output.extend(b"\0" * (manifest["partition_size"] - 64 - len(output)))
     output.extend(struct.pack(">4sIIQQQ28s", b"AVBf", 1, 0, original_size, original_size, len(vbmeta), bytes.fromhex(manifest["footer_reserved"])))

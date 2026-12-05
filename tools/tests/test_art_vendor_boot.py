@@ -36,7 +36,7 @@ class VendorBootTests(unittest.TestCase):
         self.assertIn(b"androidboot.hardware=qcom", parsed["bootconfig"])
 
     def test_rejects_ramdisk_overflow(self):
-        with self.assertRaisesRegex(ValueError, "does not fit"):
+        with self.assertRaisesRegex(ValueError, "exceeds its stock-preserving budget"):
             image.pack(self.components, self.ramdisk + bytes(100663296))
 
     def test_rejects_truncated_and_wrong_type_images(self):

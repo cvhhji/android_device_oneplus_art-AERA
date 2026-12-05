@@ -13,3 +13,5 @@
 更新目录使用 art 独立的 GitHub/Gitee 仓库，共享签名插件另行使用既有插件源。硬件归档拆为三个小于 Gitee 单文件限制的分片，逐片及整包摘要均校验，拼接后的 279 个文件与原归档一致。Gitee 源码分支使用独立快照历史并记录准确 GitHub 源码 SHA 和逐文件摘要，保留已有分支历史。
 
 压缩器的 bootstrap 依赖解析排除 vendor/art-abi 私有库目录：早期 init 与 ADB 使用 recovery 的系统 linker，OEM 服务在运行包解压后才使用私有 linker，不能因同名 libc 等库把两套 ABI 都留在未压缩的 bootstrap 中。
+
+vendor ramdisk 的规则通过 Make eval 生成，MKBOOTFS 必须延迟到目标执行时展开，才能采用 recovery 片段专用压缩器。先前立即展开绕过压缩导致 90.9 MB 片段无法与原厂平台、16K 片段共存；修正后在云端运行最小 Make 验证，并在最终封装前保留真实编译产物。
