@@ -28,6 +28,8 @@
 
 SIM 已记录到 modem 启动成功、数据服务发现失败；只读 QRTR 服务探针与服务清单日志用于下一轮确认真实实例和时序，不能据编译成功宣称 SIM 可用。MTP 调试日志记录到恢复进程重新加载后触发原有崩溃保护而关闭 MTP，需在修正解密启动顺序后的冷启动里重新验收。
 
+USB 配置还需等待 MTP FunctionFS 描述符就绪：原生 Enable_MTP 先切换配置、再启动 MTP 进程，不能仅凭 ADB 就绪就绑定包含 MTP 的 gadget。MTP 与 MTP/ADB 组合现均等待 sys.usb.ffs.mtp.ready，配置清空时先解绑 UDC，再移除函数链接。该修正需后续实际 USB 文件传输验收。
+
 更新目录使用 art 独立的 GitHub/Gitee 仓库，共享签名插件另行使用既有插件源。硬件归档拆为三个小于 Gitee 单文件限制的分片，逐片及整包摘要均校验，拼接后的 279 个文件与原归档一致。Gitee 源码分支使用独立快照历史并记录准确 GitHub 源码 SHA 和逐文件摘要，保留已有分支历史。
 
 压缩器的 bootstrap 依赖解析排除 vendor/art-abi 私有库目录：早期 init 与 ADB 使用 recovery 的系统 linker，OEM 服务在运行包解压后才使用私有 linker，不能因同名 libc 等库把两套 ABI 都留在未压缩的 bootstrap 中。
