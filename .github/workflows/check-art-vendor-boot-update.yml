@@ -1,0 +1,36 @@
+name: Verify art vendor boot fragment updates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install native verification dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ libssl-dev libjsoncpp-dev lz4 python3-cryptography
+      - name: Restore the existing pinned OTA signing tools
+        run: |
+          curl -fsSL --retry 3 --retry-all-errors https://codeload.github.com/AERA-Recovery/android_vendor_recovery/tar.gz/0a060cf8c9d07961f3c468adb913b2997e7a390a -o "$RUNNER_TEMP/vendor.tar.gz"
+          printf '%s  %s\n' 3d617c21096e38a7b03ba2f8e7f27797b2817f6e6a2a0cf73955d8dec2ff0705 "$RUNNER_TEMP/vendor.tar.gz" | sha256sum --check --status
+          mkdir "$RUNNER_TEMP/vendor"
+          tar -xzf "$RUNNER_TEMP/vendor.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/vendor"
+      - name: Compile and exercise the actual native updater with sanitizers
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            vendor_boot_update/main.cpp $(pkg-config --cflags --libs jsoncpp openssl) \
+            -o "$RUNNER_TEMP/aera-vendorboot-update-test"
+          ASAN_OPTIONS=quarantine_size_mb=16 python3 -B tools/tests/check_art_native_ota.py \
+            "$RUNNER_TEMP/aera-vendorboot-update-test" "$RUNNER_TEMP/vendor/signature" "$RUNNER_TEMP/native-ota-tests.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AERA-art-native-ota-tests-${{ github.sha }}
+          path: ${{ runner.temp }}/native-ota-tests.json
+          if-no-files-found: error
+          retention-days: 14
