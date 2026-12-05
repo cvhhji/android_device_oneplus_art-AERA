@@ -20,6 +20,13 @@ def main():
     replace(root / "runtime_compression/pack_ramdisk.py",
             'if name.endswith(".so"):\n            by_basename.setdefault',
             'if name.endswith(".so") and not name.startswith("vendor/art-abi/"):\n            by_basename.setdefault')
+    replace(root / "runtime_compression/pack_ramdisk.py",
+            '    entries = parse_cpio(data)\n    files = prepare_bootstrap(entries)',
+            '    entries = parse_cpio(data)\n'
+            '    for entry in entries:\n'
+            '        if entry.name.startswith("vendor/art-abi/bin/") and stat.S_ISREG(entry.fields[1]):\n'
+            '            entry.fields[1] = stat.S_IFREG | 0o755\n'
+            '    files = prepare_bootstrap(entries)')
     if sys.argv[2:] == ["--runtime-only"]:
         return
     replace(android / "build/make/core/Makefile",
@@ -27,6 +34,29 @@ def main():
             '\t$$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@')
     replace(root / "aera_abl.cpp", '{"abl_a", "abl_b", "abl"}',
             '{"uefi_a", "uefi_b", "uefi"}')
+    replace(android / "system/security/keystore2/src/globals.rs",
+            'Some(400) | Some(300) | Some(200) => {',
+            'Some(500) | Some(400) | Some(300) | Some(200) => {')
+    replace(android / "system/security/keystore2/src/shared_secret_negotiation.rs",
+            'pub fn perform_shared_secret_negotiation() {\n    std::thread::spawn(|| {',
+            'pub fn perform_shared_secret_negotiation() {\n'
+            '    let _ = rustutils::system_properties::write("vendor.aera.art.shared_secret_ready", "0");\n'
+            '    std::thread::spawn(|| {')
+    replace(android / "system/security/keystore2/src/shared_secret_negotiation.rs",
+            '    if let Err(e) = negotiation_result {',
+            '    let readiness = if negotiation_result.is_ok() { "1" } else { "failed" };\n'
+            '    if let Err(error) = rustutils::system_properties::write("vendor.aera.art.shared_secret_ready", readiness) {\n'
+            '        log::error!("Cannot report art shared secret readiness: {:?}", error);\n'
+            '    }\n'
+            '    if let Err(e) = negotiation_result {')
+    replace(root / "partitionmanager.cpp",
+            '\tif (Decrypt_Data && Decrypt_Data->Is_Encrypted && !Decrypt_Data->Is_Decrypted) {\n\t\tSet_Crypto_State();',
+            '\tif (Decrypt_Data && Decrypt_Data->Is_Encrypted && !Decrypt_Data->Is_Decrypted) {\n'
+            '\t\tif (!android::base::WaitForProperty("vendor.aera.art.crypto_ready", "true", std::chrono::seconds(45))) {\n'
+            '\t\t\tLOGERR("art hardware encryption services did not become ready; data remains encrypted.\\n");\n'
+            '\t\t\treturn;\n'
+            '\t\t}\n'
+            '\t\tSet_Crypto_State();')
     print("art runtime compression isolates its post-extraction OEM ABI; bootloader inspection uses UEFI partitions")
 
 

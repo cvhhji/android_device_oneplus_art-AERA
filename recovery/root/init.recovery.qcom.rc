@@ -90,6 +90,7 @@ service vendor.qseecomd /system/bin/sh /system/bin/aera-art-hal qseecomd
     disabled
     user root
     group root system drmrpc
+    socket notify-topology stream 0660 system drmrpc
     seclabel u:r:recovery:s0
 
 service vendor.gatekeeper_default /system/bin/sh /system/bin/aera-art-hal gatekeeper

@@ -35,6 +35,8 @@ def main():
         payload = destination / entry["path"]
         if hashlib.sha256(payload.read_bytes()).hexdigest() != entry["sha256"]:
             raise SystemExit("Hardware payload digest mismatch: " + entry["path"])
+        if entry["path"].startswith(("vendor/art-abi/bin/", "vendor/bin/")):
+            payload.chmod(0o755)
     print("Verified art hardware archive and ELF dependency closure")
 
 

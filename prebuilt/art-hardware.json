@@ -2,7 +2,7 @@
   "device": "art",
   "model": "PYB110",
   "source_vendor_boot_b_sha256": "ab2537cb2f97f2e6d33713df472ce152156aecbd776930d2817423aec81044fb",
-  "archive_sha256": "b5baaa895e367a4350b50bdda02ac31d0832fb9ece30af2f4944e9e46410af72",
+  "archive_sha256": "f7ff538394510fe1fdaad843660b61f37c944ab5b1c2daa994f079fd80d19a34",
   "files": [
     {
       "path": "vendor/art-abi/bin/touch-hal",
@@ -30,9 +30,9 @@
     },
     {
       "path": "vendor/art-abi/bin/touch-daemon",
-      "origin": "stock-vendor_boot_b:system/bin/touchDaemon",
-      "bytes": 939408,
-      "sha256": "63b94b7eeffd09b94864b28e61eb4c7a78b497c86f34fdba3841a6de1607c058",
+      "origin": "stock-Android17:odm/bin/touchDaemon",
+      "bytes": 439952,
+      "sha256": "21ee49e95e4b6a40d3579cb85b5826a0687dafbe46fdb3c09a634c06de8e2c73",
       "needed": [
         "libolc_vnd.so",
         "vendor.oplus.hardware.touch-V2-ndk.so",
@@ -501,9 +501,9 @@
     },
     {
       "path": "vendor/art-abi/lib64/libbinder_ndk.so",
-      "origin": "stock-vendor_boot_b:system/lib64/libbinder_ndk.so",
-      "bytes": 189320,
-      "sha256": "70ebb035814a7b0ac8996804dadd74b94ab2ed53ad402ee293f7efe78b374047",
+      "origin": "stock-Android17:system/system/lib64/libbinder_ndk.so",
+      "bytes": 177040,
+      "sha256": "a2fbab7d5bfa4a3011e6a1a0d124ade41530099c5e58604d0ff0cf9eb8cfd20e",
       "needed": [
         "libbinder.so",
         "liblog.so",
@@ -544,14 +544,16 @@
     },
     {
       "path": "vendor/art-abi/lib64/libbinder.so",
-      "origin": "stock-vendor_boot_b:system/lib64/libbinder.so",
-      "bytes": 1004016,
-      "sha256": "c97592f26b90d17543c7b1f8d97ca0d50ef774a632e14fc8ee2db07ba598ba46",
+      "origin": "stock-Android17:system/system/lib64/libbinder.so",
+      "bytes": 991848,
+      "sha256": "ff094b5f60c47dcda8ae71a9d7d872344f1125a64411ba3b90df10092070417f",
       "needed": [
         "libcutils.so",
         "liblog.so",
         "libutils.so",
         "libbase.so",
+        "libapexsupport.so",
+        "libvndksupport.so",
         "libc++.so",
         "libc.so",
         "libm.so",
@@ -1081,7 +1083,7 @@
     },
     {
       "path": "vendor/art-abi/lib64/libdrmfs.so",
-      "origin": "stock-vendor_boot_b:system/lib64/libdrmfs.so",
+      "origin": "stock-Android17:vendor/lib64/libdrmfs.so",
       "bytes": 101504,
       "sha256": "33b43cc7d73fa8a7cfea444fad86208223d245a77bad94d446fe0208fa229de1",
       "needed": [
@@ -3441,6 +3443,123 @@
         "libm.so",
         "libdl.so"
       ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libdrm.so",
+      "origin": "stock-Android17:vendor/lib64/libdrm.so",
+      "bytes": 117440,
+      "sha256": "56ac8b2989476a1a035d2a8cd251c636c9d4fbac029c8f6e3cdcbd45b4e6600d",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libgpt.so",
+      "origin": "stock-Android17:vendor/lib64/libgpt.so",
+      "bytes": 68192,
+      "sha256": "deabfb59d79d378d029ab0f0be4210ef07f08b13b797d3265a28978be35de8ae",
+      "needed": [
+        "libutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libops.so",
+      "origin": "stock-Android17:vendor/lib64/libops.so",
+      "bytes": 51856,
+      "sha256": "70dd93e4780c505718c167c991fdf325cb677cbb68df8ceefe12163b925645e3",
+      "needed": [
+        "libutils.so",
+        "libcutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libdrm.so",
+        "vendor.qti.hardware.display.config-V7-ndk.so",
+        "libbinder_ndk.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/librpmb.so",
+      "origin": "stock-Android17:vendor/lib64/librpmb.so",
+      "bytes": 86088,
+      "sha256": "d9021d411325be2dbb185b3dc53a48442600dd173376325ecd25d1d897483a2d",
+      "needed": [
+        "libutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/librpmbStaticHelper.so",
+      "origin": "stock-Android17:vendor/lib64/librpmbStaticHelper.so",
+      "bytes": 86088,
+      "sha256": "20d9e94770b5b474ea498c7035640be64b08ebcbd3ca7d7b32378828bd35322c",
+      "needed": [
+        "libutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libtime_service.so",
+      "origin": "stock-Android17:vendor/lib64/libtime_service.so",
+      "bytes": 35696,
+      "sha256": "7b9e0f5d2f156d715314fa57ccfcb734f46902f771ec5fa1684f116aa5001edb",
+      "needed": [
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/vendor.qti.hardware.display.config-V7-ndk.so",
+      "origin": "stock-Android17:vendor/lib64/vendor.qti.hardware.display.config-V7-ndk.so",
+      "bytes": 168432,
+      "sha256": "500250912d1d226cdbbde9c4f31e201d5e8ac0dcab3264fb0a194f42456260f8",
+      "needed": [
+        "libbinder_ndk.so",
+        "android.hardware.common-V2-ndk.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "path": "vendor/art-abi/lib64/libapexsupport.so",
+      "origin": "stock-Android17:system/system/lib64/libapexsupport.so",
+      "bytes": 165776,
+      "sha256": "8c7f5f1f88f9caf68bdd0b5a01b72a3c0c0951b7c30daa025ffa1a9a39229488",
+      "needed": [
+        "libdl_android.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
     }
   ],
   "dt_needed_closure_complete": true,
@@ -3450,17 +3569,28 @@
     {
       "filename": "art-hardware.tar.part000",
       "bytes": 33554432,
-      "sha256": "2610f2a6f968e03c567d832bf078a00e26e720f6266f69d81437e75300f57041"
+      "sha256": "d00ae80df017981a4d0f63500c0ea16a34b8f0c75d89d801158dfef3ca053a3f"
     },
     {
       "filename": "art-hardware.tar.part001",
       "bytes": 33554432,
-      "sha256": "ddfd0b52b949715d776cd6309fcd27989ea2a6bda7410eebefe3c9cee4b90a87"
+      "sha256": "e5fc9bc71ad6abb5d3cddafc9a16886d8004bf8c7ec9c5cd9353d3179a556329"
     },
     {
       "filename": "art-hardware.tar.part002",
-      "bytes": 5165056,
-      "sha256": "2b72d11387486e2a1574009e49d9f71247fc1c857cc9539b0df57929751fed08"
+      "bytes": 5410816,
+      "sha256": "42fb2d756b23eb9552cb3137589cdf7c7a8e755ac68110cb1cae905d8d7d5dbf"
     }
+  ],
+  "binder_protocol": "SYST",
+  "dynamic_listener_libraries": [
+    "librpmb.so",
+    "librpmbStaticHelper.so",
+    "libdrmfs.so",
+    "libops.so",
+    "libgpt.so",
+    "libtime_service.so",
+    "libdrm.so",
+    "vendor.qti.hardware.display.config-V7-ndk.so"
   ]
 }

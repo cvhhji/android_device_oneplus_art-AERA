@@ -396,8 +396,8 @@ pid_t StartPlayer(const std::string& fifo) {
          "/mnt/aera-stock/vendor/lib64:/mnt/aera-stock/odm/lib64:/vendor/lib64:/system/lib64", 1);
   setenv("ANDROID_ROOT", "/system", 1);
   setenv("ANDROID_DATA", "/data", 1);
-  execl("/vendor/art-abi/bin/linker64", "linker64", "--library-path",
-        getenv("LD_LIBRARY_PATH"), kSelf, "--play-fifo", fifo.c_str(), nullptr);
+  execl("/vendor/art-abi/bin/linker64", "linker64", kSelf,
+        "--play-fifo", fifo.c_str(), nullptr);
   _exit(127);
 }
 

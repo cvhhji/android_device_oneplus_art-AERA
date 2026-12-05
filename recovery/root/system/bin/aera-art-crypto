@@ -39,11 +39,22 @@ setprop ctl.start vendor.nfc_hal_service
 wait_interface android.hardware.nfc.INfc/default
 setprop ctl.start vendor.secure_element
 wait_interface android.hardware.secure_element.ISecureElement/eSE1
+setprop ctl.start se_omapi
+wait_interface android.se.omapi.ISecureElementService/default
 setprop ctl.start vendor.weaver_nxp
 setprop ctl.start vendor.keymint4-strongbox
 wait_interface android.hardware.weaver.IWeaver/default
 wait_interface android.hardware.security.keymint.IKeyMintDevice/strongbox
 wait_interface android.hardware.security.keymint.IKeyMintDevice/default
 wait_interface android.hardware.gatekeeper.IGatekeeper/default
+setprop ctl.start keystore2
+wait_interface android.system.keystore2.IKeystoreService/default
+attempt=0
+while [ "$(getprop vendor.aera.art.shared_secret_ready)" != 1 ]; do
+    [ "$(getprop vendor.aera.art.shared_secret_ready)" != failed ] || fail_crypto 'Hardware shared secret negotiation failed.'
+    attempt=$((attempt + 1))
+    [ "$attempt" -lt 200 ] || fail_crypto 'Hardware shared secret negotiation timed out.'
+    sleep 0.1
+done
 setprop vendor.aera.art.crypto_ready true
 setprop crypto.ready 1

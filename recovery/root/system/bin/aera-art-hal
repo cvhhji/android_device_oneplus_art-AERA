@@ -6,7 +6,6 @@ case "${1:-}" in
 esac
 shift
 payload=/vendor/art-abi/bin/$service_name
-if [ "$service_name" = charger ]; then
-    payload=/vendor/bin/aera-oplus-charger
-fi
-exec /vendor/art-abi/bin/linker64 --library-path /vendor/art-abi/lib64:/vendor/aera-stock-odm-lib64:/vendor/aera-stock-lib64 "$payload" "$@"
+LD_LIBRARY_PATH=/vendor/art-abi/lib64:/vendor/aera-stock-odm-lib64:/vendor/aera-stock-lib64
+export LD_LIBRARY_PATH
+exec /vendor/art-abi/bin/linker64 "$payload" "$@"

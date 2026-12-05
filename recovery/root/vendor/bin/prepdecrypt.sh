@@ -335,6 +335,21 @@ if [ "$sdkver" -ge 26 ]; then
 			temp_mount "$TEMPVEN" "vendor" "$venpath"
 
 			if [ -f "$TEMPVEN/$BUILDPROP" ]; then
+				for api_property in ro.product.first_api_level ro.board.first_api_level ro.board.api_level; do
+					api_value=$(grep -F -m 1 "$api_property=" "$TEMPVEN/$BUILDPROP" | cut -f2 -d'=' -s)
+					case "$api_value" in
+						''|*[!0-9]*) finish_error ;;
+					esac
+					$setprop_bin "$api_property" "$api_value"
+					[ "$(getprop "$api_property")" = "$api_value" ] || finish_error
+				done
+				vendor_api=$(grep -F -m 1 'ro.vendor.api_level=' "$TEMPVEN/$BUILDPROP" | cut -f2 -d'=' -s)
+				[ -n "$vendor_api" ] || vendor_api=$(getprop ro.board.api_level)
+				case "$vendor_api" in
+					''|*[!0-9]*) finish_error ;;
+				esac
+				$setprop_bin ro.vendor.api_level "$vendor_api"
+				[ "$(getprop ro.vendor.api_level)" = "$vendor_api" ] || finish_error
 				log_print 2 "Vendor Build.prop exists! Reading vendor properties from build.prop..."
 				vensdkver=$(grep -i -m 1 'ro.vendor.build.version.sdk=' "$TEMPVEN/$BUILDPROP"  | cut -f2 -d'=' -s)
 				log_print 2 "Current vendor Android SDK version: $vensdkver"

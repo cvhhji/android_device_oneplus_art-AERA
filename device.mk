@@ -17,6 +17,7 @@ PRODUCT_PACKAGES += \
     aera-art-wlan-mac \
     bootctl \
     curl \
+    service \
     lpflash \
     lpmake \
     lpunpack \

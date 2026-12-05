@@ -28,9 +28,12 @@ case "$suffix" in
         ;;
 esac
 [ -b "/dev/block/by-name/vendor_boot$suffix" ] || exit 1
-mkdir -p /firmware /vendor/firmware_mnt /vendor/odm /odm /vendor/etc/wifi /tmp/recovery/sockets
+mkdir -p /firmware /vendor/firmware_mnt /vendor/odm /odm /vendor/etc/wifi /tmp/recovery/sockets /mnt/vendor/persist
 if ! grep -q ' /odm ' /proc/mounts; then
     mount -o bind /vendor/odm /odm
+fi
+if ! grep -q ' /mnt/vendor/persist ' /proc/mounts; then
+    mount -t ext4 -o ro,nosuid,nodev,noatime /dev/block/by-name/persist /mnt/vendor/persist
 fi
 /system/bin/aera-runtime-stage /vendor/etc/aera-runtime.json firmware >/dev/null
 setprop vendor.aera.art.platform_ready 1
