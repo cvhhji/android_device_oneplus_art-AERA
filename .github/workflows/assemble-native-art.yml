@@ -40,12 +40,14 @@ jobs:
           ref: 1cabc50919d2587ba986f679f946f52963130fc1
           path: packaging/bootable/recovery
           persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: AERA-Recovery/android_vendor_recovery
-          ref: 0a060cf8c9d07961f3c468adb913b2997e7a390a
-          path: packaging/vendor/recovery
-          persist-credentials: false
+      - name: Restore the pinned vendor signing tools
+        run: |
+          curl -fsSL --retry 3 --retry-all-errors \
+            https://codeload.github.com/AERA-Recovery/android_vendor_recovery/tar.gz/0a060cf8c9d07961f3c468adb913b2997e7a390a \
+            -o "$RUNNER_TEMP/aera-vendor.tar.gz"
+          printf '%s  %s\n' 3d617c21096e38a7b03ba2f8e7f27797b2817f6e6a2a0cf73955d8dec2ff0705 "$RUNNER_TEMP/aera-vendor.tar.gz" | sha256sum --check --status
+          mkdir -p packaging/vendor/recovery
+          tar -xzf "$RUNNER_TEMP/aera-vendor.tar.gz" --strip-components=1 -C packaging/vendor/recovery
       - name: Install packaging dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lz4 xz-utils zip unzip openjdk-17-jre-headless
       - name: Verify and restore the exact native build checkpoint
