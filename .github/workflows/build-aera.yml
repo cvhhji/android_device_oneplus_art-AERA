@@ -59,6 +59,14 @@ jobs:
       - name: Verify deferred vendor ramdisk compression integration
         run: python3 -B -m unittest discover -s tools/tests -p test_art_build_integration.py -v
 
+      - name: Verify art WLAN MAC QMI byte order
+        run: |
+          cc -D_GNU_SOURCE -Wall -Wextra -Werror -Wno-unused-function \
+            -Wno-sign-compare -Iwifi/qrtr/include wifi/tests/mac_test.c \
+            wifi/qrtr/lib/qmi.c wifi/qrtr/lib/qrtr.c wifi/qrtr/lib/logging.c \
+            -o "$RUNNER_TEMP/aera-art-mac-test"
+          "$RUNNER_TEMP/aera-art-mac-test"
+
       - name: Restore Android compiler cache
         id: ccache-restore
         uses: actions/cache/restore@v4

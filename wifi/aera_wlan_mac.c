@@ -70,9 +70,9 @@ static int parse_mac(const char *text, uint8_t mac[6]) {
 
 static int read_mac_file(uint8_t mac[6]) {
     const char *paths[] = {
-        "/vendor/firmware/wlan/qca_cld/peach_v2/wlan_mac.bin",
+        "/vendor/firmware/wlan/qca_cld/fig_v2/wlan_mac.bin",
         "/vendor/firmware/wlan/qca_cld/wlan_mac.bin",
-        "/system/etc/firmware/wlan/qca_cld/peach_v2/wlan_mac.bin",
+        "/system/etc/firmware/wlan/qca_cld/fig_v2/wlan_mac.bin",
         "/system/etc/firmware/wlan/qca_cld/wlan_mac.bin",
     };
     for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
@@ -111,7 +111,7 @@ static void derive_mac(const char *serial, uint8_t mac[6]) {
 static void encode_dms_mac(uint8_t response_mac[6], const uint8_t mac[6]) {
 
 
-    for (size_t i = 0; i < 6; ++i) response_mac[i] = mac[5 - i];
+    memcpy(response_mac, mac, 6);
 }
 
 static int respond(int socket_fd, struct qrtr_packet *packet,
@@ -156,7 +156,7 @@ int main(void) {
 #ifdef __ANDROID__
     char device[PROP_VALUE_MAX] = {0};
     __system_property_get("ro.product.device", device);
-    if (strcmp(device, "infiniti") != 0) return 1;
+    if (strcmp(device, "art") != 0) return 1;
     char serial[PROP_VALUE_MAX] = {0};
     __system_property_get("ro.serialno", serial);
     if (!serial[0]) __system_property_get("ro.boot.serialno", serial);

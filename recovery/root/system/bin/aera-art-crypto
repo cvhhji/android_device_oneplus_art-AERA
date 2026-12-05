@@ -2,6 +2,7 @@
 set -eu
 PATH=/system/bin:/sbin
 export PATH
+exec >>/tmp/aera-art-crypto.log 2>&1
 fail_crypto() {
     printf 'AERA crypto: %s\n' "$1" >&2
     setprop vendor.aera.art.crypto_ready failed

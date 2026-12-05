@@ -893,9 +893,16 @@ struct Session {
     if(!Write(modem+"/state","start"))throw std::runtime_error("Cannot start the modem");
     Phase("registering","Waiting for mobile network registration");
     std::vector<Endpoint> endpoints;Endpoint nase;
+    std::string last_inventory="not inspected";
     bool found=false;
     for(int attempt=0;attempt<30&&!found;++attempt) {
       CheckHelpers();endpoints=Discover(&cancel);
+      std::string inventory;
+      for(const auto &endpoint:endpoints)
+        inventory+="service="+std::to_string(endpoint.service)+"/version="+std::to_string(endpoint.instance&255)+
+            "/instance="+std::to_string(endpoint.instance>>8)+"/node="+std::to_string(endpoint.node)+
+            "/port="+std::to_string(endpoint.port)+" ";
+      if(inventory!=last_inventory){Diagnostic("QRTR inventory: "+inventory);last_inventory=inventory;}
       try{nase=Find(endpoints,3);Find(endpoints,2,nase.node);Find(endpoints,1,nase.node);found=true;}
       catch(const std::exception &){Delay(300);}
     }

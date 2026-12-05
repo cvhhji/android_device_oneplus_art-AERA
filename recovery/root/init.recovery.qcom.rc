@@ -34,9 +34,6 @@ on property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager
     start aera-graphics-allocator
     start vendor.oplus.vibrator
 
-on property:twrp.modules.loaded=true && property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager=running
-    start prepdecrypt.vendor
-
 on property:post.decrypt.modules=true
     start aera-audio-bootstrap
 

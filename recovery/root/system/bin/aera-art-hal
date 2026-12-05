@@ -6,6 +6,9 @@ case "${1:-}" in
 esac
 shift
 payload=/vendor/art-abi/bin/$service_name
+if [ "$service_name" = supplicant ]; then
+    exec "$payload" "$@"
+fi
 LD_LIBRARY_PATH=/vendor/art-abi/lib64:/vendor/aera-stock-odm-lib64:/vendor/aera-stock-lib64
 case "$service_name" in
     touch-hal|touch-daemon) LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/vendor/firmware/tp/pokemon ;;

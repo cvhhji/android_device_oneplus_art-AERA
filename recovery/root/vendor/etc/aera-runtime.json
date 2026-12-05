@@ -81,11 +81,6 @@
       ],
       "copies": [
         {
-          "source": "vendor",
-          "path": "lib64",
-          "to": "vendor/lib64"
-        },
-        {
           "source": "system",
           "paths": [
             "system/lib64/libbinder.so",
@@ -141,12 +136,6 @@
           "source": "vendor",
           "path": "etc/mem_logger_config.xml",
           "to": "vendor/etc/mem_logger_config.xml",
-          "optional": true
-        },
-        {
-          "source": "vendor",
-          "path": "firmware",
-          "to": "vendor/firmware",
           "optional": true
         },
         {
@@ -239,6 +228,14 @@
         },
         {
           "provided": "/vendor/art-abi/bin/audioadsprpcd"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libar-pal.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libagmmixer.so"
         }
       ],
       "library_search": [

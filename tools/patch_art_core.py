@@ -65,6 +65,7 @@ def main():
     replace(root / "partitionmanager.cpp",
             '\tif (Decrypt_Data && Decrypt_Data->Is_Encrypted && !Decrypt_Data->Is_Decrypted) {\n\t\tSet_Crypto_State();',
             '\tif (Decrypt_Data && Decrypt_Data->Is_Encrypted && !Decrypt_Data->Is_Decrypted) {\n'
+            '\t\tproperty_set("ctl.start", "prepdecrypt.vendor");\n'
             '\t\tif (!android::base::WaitForProperty("vendor.aera.art.crypto_ready", "true", std::chrono::seconds(45))) {\n'
             '\t\t\tLOGERR("art hardware encryption services did not become ready; data remains encrypted.\\n");\n'
             '\t\t\treturn;\n'

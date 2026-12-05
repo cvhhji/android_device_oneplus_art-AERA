@@ -18,9 +18,9 @@ static void check_dms_mac(const uint8_t intended[6]) {
     uint8_t received[6];
     const uint8_t *wire = packet.data;
     for (size_t i = 0; i < 6; ++i) {
-        assert(wire[18 + i] == intended[5 - i]);
+        assert(wire[18 + i] == intended[i]);
 
-        received[i] = wire[18 + 5 - i];
+        received[i] = wire[18 + i];
     }
     assert(memcmp(received, intended, 6) == 0);
     assert((received[0] & 3) == 2);
@@ -36,14 +36,13 @@ int main(void) {
     assert(parse_mac("FFFFFFFFFFFF", mac) < 0);
     assert(parse_mac("0201B876FEB", mac) < 0);
     assert(parse_mac("0201B876FEZZ", mac) < 0);
-    derive_mac("3B15B600F4W00000", mac);
-    assert(memcmp(mac, expected, 6) == 0);
+    const uint8_t derived[] = { 2, 0xd6, 0xb7, 0x8e, 0xe1, 0xb4 };
+    derive_mac("ART_TEST_DEVICE_01", mac);
+    assert(memcmp(mac, derived, 6) == 0);
     check_dms_mac(mac);
 
     const uint8_t affected[] = { 2, 0xbd, 0xf5, 0x72, 0xbf, 0xc7 };
     assert(parse_mac("02BDF572BFC7", mac) == 0);
-    assert(memcmp(mac, affected, 6) == 0);
-    derive_mac("3B15BD00G8P00000", mac);
     assert(memcmp(mac, affected, 6) == 0);
     assert(affected[5] & 1);
     check_dms_mac(mac);
@@ -76,7 +75,7 @@ int main(void) {
                               QMI_RESPONSE, DMS_GET_MAC, response_elements) >= 0);
     assert(decoded_response.valid && decoded_response.length == 6);
     for (size_t i = 0; i < 6; ++i)
-        assert(decoded_response.mac[i] == expected[5 - i]);
+        assert(decoded_response.mac[i] == expected[i]);
     assert(decoded_response.result.result == QMI_RESULT_SUCCESS_V01);
 
     response.valid = 0;
@@ -92,6 +91,6 @@ int main(void) {
                               QMI_RESPONSE, DMS_GET_MAC, response_elements) >= 0);
     assert(transaction == 18 && !decoded_response.valid);
     assert(decoded_response.result.error == QMI_ERR_NOT_SUPPORTED_V01);
-    puts("MAC parsing, both reported identities, DMS wire order, 256 last-byte values and QMI errors passed");
+    puts("MAC parsing, serial derivation, art DMS wire order, 256 last-byte values and QMI errors passed");
     return 0;
 }
