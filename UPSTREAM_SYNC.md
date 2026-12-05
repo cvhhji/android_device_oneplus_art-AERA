@@ -14,6 +14,8 @@
 
 温控保护从平台准备完成时启动，避免加密服务失败或等待用户密码时缺少温控；现有阈值和限频策略不变。调试日志曾记录 cpu-0-0 为 99℃，该读数尚不能单独证明自动重启原因。
 
+6.18 内核日志已确认 sysfs 固件回退路径遭 SELinux firmware_load 拒绝。锁定的 system/sepolicy 尚未定义该权限，按 [AOSP Android 16 QPR2 kernel policy](https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/android16-qpr2-release/private/kernel.te) 补入 system 类的 firmware_load 及 kernel 自身的对应允许规则，维持 SELinux Enforcing。该改动针对固件加载；自动重启是否与此相关仍需冷启动日志验证。
+
 当前实机证据分别记录：主界面可进入；上述内存修正后用户确认触摸正常，原生 KeyMint v5、StrongBox 与共享密钥协商成功。受锁屏凭据保护的内部存储、WiFi 及其余功能仍需新产物冷启动验收；调试过程中发生的自动重启也尚未完成定位，不能据此发布 art 为功能完整的可用版本。
 
 更新目录使用 art 独立的 GitHub/Gitee 仓库，共享签名插件另行使用既有插件源。硬件归档拆为三个小于 Gitee 单文件限制的分片，逐片及整包摘要均校验，拼接后的 279 个文件与原归档一致。Gitee 源码分支使用独立快照历史并记录准确 GitHub 源码 SHA 和逐文件摘要，保留已有分支历史。

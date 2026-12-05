@@ -37,6 +37,11 @@ def main():
         replace(root / f"etc/init/{service}.rc",
                 f"on late-init\n    start {service}\n\n{command}",
                 command + "    disabled\n")
+    replace(android / "system/sepolicy/private/access_vectors",
+            "\tmodule_load\n}", "\tmodule_load\n\tfirmware_load\n}")
+    replace(android / "system/sepolicy/private/kernel.te",
+            "typeattribute kernel coredomain;\n",
+            "typeattribute kernel coredomain;\nallow kernel self:system firmware_load;\n")
     replace(android / "build/make/core/Makefile",
             '\t$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@',
             '\t$$(MKBOOTFS) -d $(TARGET_OUT) $(2) | $(COMPRESSION_COMMAND) > $$@')
