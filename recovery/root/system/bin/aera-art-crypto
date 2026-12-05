@@ -2,6 +2,12 @@
 set -eu
 PATH=/system/bin:/sbin
 export PATH
+fail_crypto() {
+    printf 'AERA crypto: %s\n' "$1" >&2
+    setprop vendor.aera.art.crypto_ready failed
+    setprop crypto.ready 0
+    exit 1
+}
 wait_interface() {
     interface=$1
     attempt=0
@@ -12,11 +18,22 @@ wait_interface() {
         attempt=$((attempt + 1))
         sleep 0.1
     done
-    printf 'AERA crypto: interface unavailable: %s\n' "$interface" >&2
-    setprop vendor.aera.art.crypto_ready failed
-    return 1
+    fail_crypto "interface unavailable: $interface"
 }
+setprop crypto.ready 0
+setprop vendor.aera.art.props_ready 0
 setprop ctl.start vendor.qseecomd
+if ! /system/bin/sh /vendor/bin/prepdecrypt.sh; then
+    fail_crypto 'Cannot prepare installed system security properties.'
+fi
+[ "$(getprop vendor.aera.art.props_ready)" = 1 ] || fail_crypto 'System property preparation did not complete.'
+os_version=$(getprop ro.build.version.release)
+system_patch=$(getprop ro.build.version.security_patch)
+vendor_patch=$(getprop ro.vendor.build.security_patch)
+case "$os_version:$system_patch:$vendor_patch" in
+    *99.87.36*|*2099-12-31*|:*|*::*|*:) fail_crypto 'Installed system security properties are unavailable.' ;;
+esac
+setprop ctl.start vendor.keymint
 setprop ctl.start vendor.gatekeeper_default
 setprop ctl.start vendor.nfc_hal_service
 wait_interface android.hardware.nfc.INfc/default
@@ -26,6 +43,7 @@ setprop ctl.start vendor.weaver_nxp
 setprop ctl.start vendor.keymint4-strongbox
 wait_interface android.hardware.weaver.IWeaver/default
 wait_interface android.hardware.security.keymint.IKeyMintDevice/strongbox
+wait_interface android.hardware.security.keymint.IKeyMintDevice/default
 wait_interface android.hardware.gatekeeper.IGatekeeper/default
 setprop vendor.aera.art.crypto_ready true
-setprop ctl.start prepdecrypt.vendor
+setprop crypto.ready 1

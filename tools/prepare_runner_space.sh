@@ -23,7 +23,7 @@ sudo rm -rf \
   /usr/local/lib/node_modules
 
 if command -v docker >/dev/null 2>&1; then
-  sudo docker image prune -af || true
+  sudo docker image prune -af | tail -n 1 || true
 fi
 sudo apt-get clean
 printf 'Runner storage after cleanup\n'

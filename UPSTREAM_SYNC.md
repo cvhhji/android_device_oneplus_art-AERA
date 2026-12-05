@@ -7,3 +7,5 @@
 核心锁定 1cabc50919d2587ba986f679f946f52963130fc1，vendor/recovery 锁定 0a060cf8c9d07961f3c468adb913b2997e7a390a。硬件文件来自已验证的本机原厂 B 槽和同版本系统，触摸、无线、图形、音频、KeyMint、Gatekeeper、Weaver 等使用 art 的接口及依赖，Skyward 源码仅作硬件参考。
 
 构建产物与实机验收分别记录。源码适配和云端编译不能证明触摸、网络、指纹或数据解密已在 recovery 中通过；这些结论必须有新产物的设备日志支持。
+
+解密启动先从已安装系统读取真实版本及安全补丁，再启动默认 KeyMint 与 StrongBox；所有必要接口注册后才报告 crypto.ready。prepdecrypt.vendor 保留为完整准备流程的入口，供原生 fastbootd 返回流程重新启动。

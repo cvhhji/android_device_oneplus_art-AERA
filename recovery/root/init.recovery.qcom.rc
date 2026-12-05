@@ -34,10 +34,7 @@ on property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager
     start vendor.oplus.vibrator
 
 on property:twrp.modules.loaded=true && property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager=running
-    start aera-art-crypto
-
-on property:crypto.ready=1
-    start vendor.keymint
+    start prepdecrypt.vendor
 
 on property:post.decrypt.modules=true
     start aera-audio-bootstrap
@@ -51,7 +48,7 @@ service aera-art-platform /system/bin/sh /system/bin/aera-art-platform
     seclabel u:r:recovery:s0
     stdio_to_kmsg
 
-service aera-art-crypto /system/bin/sh /system/bin/aera-art-crypto
+service prepdecrypt.vendor /system/bin/sh /system/bin/aera-art-crypto
     disabled
     oneshot
     user root
@@ -137,13 +134,6 @@ service vendor.nfc_hal_service /system/bin/sh /system/bin/aera-art-hal nfc
     user root
     group root nfc drmrpc system radio
     interface aidl android.hardware.nfc.INfc/default
-    seclabel u:r:recovery:s0
-
-service prepdecrypt.vendor /system/bin/sh /vendor/bin/prepdecrypt.sh
-    disabled
-    oneshot
-    user root
-    group root system
     seclabel u:r:recovery:s0
 
 service aera-graphics-allocator /system/bin/sh /system/bin/aera-art-hal graphics-allocator

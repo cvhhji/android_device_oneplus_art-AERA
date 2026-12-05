@@ -82,9 +82,8 @@ finish()
 			fi
 		fi
 	fi
-	setprop crypto.ready 1
-	log_print 1 "crypto.ready=$(getprop crypto.ready)"
-	log_print 1 "Script complete. Device ready for decryption."
+	setprop vendor.aera.art.props_ready 1
+	log_print 1 "Installed system properties prepared."
 	exit 0
 }
 
@@ -106,7 +105,7 @@ finish_error()
 			fi
 		fi
 	fi
-	setprop crypto.ready 1
+	setprop vendor.aera.art.props_ready failed
 	log_print 0 "Script run incomplete. Device may not be ready for decryption."
 	exit 2
 }
