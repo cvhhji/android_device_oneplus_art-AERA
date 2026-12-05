@@ -170,6 +170,19 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_radio_modes.py" "$AERA_ROOT"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_chinese.py" "$AERA_ROOT"
 
+      - name: Verify modem firmware short-file reads
+        run: |
+          set -euo pipefail
+          qrtr="$AERA_ROOT/external/aera_qrtr"
+          tftp="$AERA_ROOT/external/aera_tqftpserv"
+          gcc -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            -I"$tftp" -I"$qrtr/include" \
+            tests/test_tftp_payload.c mobile_data/translate-safe.c \
+            "$qrtr/lib/qrtr.c" "$qrtr/lib/qmi.c" "$qrtr/lib/logging.c" \
+            -o "$RUNNER_TEMP/art-tftp-payload-test"
+          "$RUNNER_TEMP/art-tftp-payload-test"
+
       - name: Add temporary swap space for Soong
         run: |
           sudo fallocate -l 12G /swapfile-extra

@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+from patch_art_tftp import patch as patch_tftp
 
 
 def replace(path, old, new):
@@ -32,6 +33,7 @@ def main():
             '    files = prepare_bootstrap(entries)')
     if sys.argv[2:] == ["--runtime-only"]:
         return
+    patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     for service, arguments in (("keystore2", " /tmp/misc/keystore"), ("se_omapi", "")):
         command = f"service {service} /system/bin/{service}{arguments}\n"
         replace(root / f"etc/init/{service}.rc",
