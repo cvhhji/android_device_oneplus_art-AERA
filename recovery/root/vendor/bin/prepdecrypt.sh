@@ -390,6 +390,19 @@ if [ "$sdkver" -ge 26 ]; then
 			sdkver=$(grep -i -m 1 'ro.build.version.sdk=' "$TEMPSYS/$BUILDPROP"  | cut -f2 -d'=' -s)
 			log_print 2 "Current system Android SDK version: $sdkver"
 			if [ "$sdkver" -gt 25 ]; then
+				$setprop_bin ro.build.version.sdk "$sdkver"
+				if [ "$(getprop ro.build.version.sdk)" != "$sdkver" ]; then
+					log_print 0 "Cannot prepare the installed Android SDK version."
+					finish_error
+				fi
+				sed -i '/^ro.build.version.sdk=/d' "/$DEFAULTPROP"
+				printf 'ro.build.version.sdk=%s\n' "$sdkver" >> "/$DEFAULTPROP"
+				installed_codename=$(grep -i -m 1 '^ro.build.version.codename=' "$TEMPSYS/$BUILDPROP" | cut -f2 -d'=' -s)
+				if [ -n "$installed_codename" ]; then
+					$setprop_bin ro.build.version.codename "$installed_codename"
+					sed -i '/^ro.build.version.codename=/d' "/$DEFAULTPROP"
+					printf 'ro.build.version.codename=%s\n' "$installed_codename" >> "/$DEFAULTPROP"
+				fi
 				log_print 2 "Current system is Oreo or above. Proceed with setting OS Version & Security Patch Level..."
 				log_print 2 "Current OS Version: $osver"
 				osver=$(grep -i -m 1 'ro.build.version.release=' "$TEMPSYS/$BUILDPROP"  | cut -f2 -d'=' -s)
