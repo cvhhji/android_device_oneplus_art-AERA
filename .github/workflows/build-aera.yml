@@ -10,6 +10,12 @@ on:
       - "tools/patch_aera_integrations.py"
       - "tools/prepare_aera_gitee_recovery_assets.py"
   workflow_dispatch:
+    inputs:
+      storage_audit:
+        description: Inspect runner storage without building Android
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -19,7 +25,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  storage-audit:
+    if: inputs.storage_audit == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Measure runner build storage
+        run: bash tools/prepare_runner_space.sh | tee "$RUNNER_TEMP/aera-runner-storage.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: AERA-runner-storage-${{ github.run_id }}
+          path: ${{ runner.temp }}/aera-runner-storage.txt
+          retention-days: 14
+
   build:
+    if: inputs.storage_audit != true
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -43,8 +65,7 @@ jobs:
 
       - name: Free runner disk space
         run: |
-          sudo rm -rf /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift
-          df -h /
+          bash "$GITHUB_WORKSPACE/tools/prepare_runner_space.sh"
 
       - name: Install build dependencies
         run: |
