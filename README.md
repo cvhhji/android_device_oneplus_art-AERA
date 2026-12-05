@@ -25,6 +25,8 @@ AERA 的构建平台仍为上游 Android 16 分支。17.0 是产物名称，设�
 
 GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json，GitHub Release 提供备用目录及完整签名安装包。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
 
+art 源码不重复保存共享插件下载包；构建和运行时按签名插件源获取。
+
 打包保留参考镜像中全部非 recovery 片段、DTB、bootconfig、ramdisk 名称及 board ID。安装 ZIP 的两个入口都只更新实际启动的 vendor_boot 槽位，无法确定槽位时停止。
 
 ## 上游同步
