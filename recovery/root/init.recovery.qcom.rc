@@ -1,189 +1,209 @@
-# Copyright (c) 2017-2018,2020-2021 The Linux Foundation. All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are met:
-#     * Redistributions of source code must retain the above copyright
-#       notice, this list of conditions and the following disclaimer.
-#     * Redistributions in binary form must reproduce the above copyright
-#       notice, this list of conditions and the following disclaimer in the
-#       documentation and/or other materials provided with the distribution.
-#     * Neither the name of The Linux Foundation nor
-#       the names of its contributors may be used to endorse or promote
-#       products derived from this software without specific prior written
-#       permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-# NON-INFRINGEMENT ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
-# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
-# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
-# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
-# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
-
 import /init.recovery.wifi.rc
+import /init.recovery.usb.rc
+import /init.recovery.fingerprint.rc
 
 on early-init
-    # Use Qualcomm's Mapper5/SnapAlloc path for buffers shared by EGL and KMS.
+    mkdir /dev/socket 0775 root system
     setprop vendor.gralloc.enable_snapalloc true
-    start vendor.gatekeeper_default
-    mount none /vendor/odm /odm bind
-
-service aera-graphics-allocator /vendor/bin/hw/vendor.qti.hardware.display.allocator-service
-    class hal
-    seclabel u:r:recovery:s0
-    user root
-    group root graphics
-    capabilities SYS_NICE
-
-service post-boot-script /system/bin/sh -c /vendor/bin/init.kernel.post_boot-canoe_default_6_2.sh
-    user root
-    group root
-    oneshot
-    seclabel u:r:recovery:s0
-
-# The installed OP15 partitions provide the ABI-matched Qualcomm audio
-# libraries and DSP payload. The small device-local launchers remain disabled
-# until AERA has mounted those partitions read-only after decryption.
-service aera-pd-mapper /vendor/bin/aera-pd-mapper
-    class core
-    disabled
-    seclabel u:r:recovery:s0
-    user system
-    group system
-    setenv LD_LIBRARY_PATH /vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/lib64:/system/lib64
-
-service aera-dspservice /vendor/bin/aera-dspservice
-    class hal
-    disabled
-    seclabel u:r:recovery:s0
-    user system
-    group system wakelock oem_2908
-    capabilities BLOCK_SUSPEND
-    setenv LD_LIBRARY_PATH /vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/lib64:/system/lib64
-    interface aidl vendor.qti.hardware.dsp.IDspService/default
-
-service aera-audioadsprpcd /vendor/bin/aera-audioadsprpcd audiopd adsp
-    class main
-    disabled
-    seclabel u:r:recovery:s0
-    user media
-    group media
-    setenv LD_LIBRARY_PATH /vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/lib64:/system/lib64
-
-service aera-oplus-charger /mnt/aera-stock/odm/bin/hw/vendor.oplus.hardware.charger-V10-service
-    class hal
-    disabled
-    seclabel u:r:recovery:s0
-    user system
-    group system
-    setenv LD_LIBRARY_PATH /vendor/aera-audio-abi:/vendor/aera-stock-lib64:/mnt/aera-stock/odm/lib64:/vendor/lib64:/system/lib64
-    interface aidl vendor.oplus.hardware.charger.ICharger/default
-
-service aera-agm-service /system/bin/aera-audio-service --infiniti-stock-agm
-    class main
-    disabled
-    seclabel u:r:recovery:s0
-    user root
-    group root system audio media wakelock
-    setenv LD_LIBRARY_PATH /vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/lib64:/system/lib64
-    setenv ANDROID_ROOT /system
-    setenv ANDROID_DATA /data
-    interface aidl vendor.qti.hardware.agm.IAGM/default
-    interface aidl vendor.qti.hardware.pal.IPAL/default
-
-service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
-    class core
-    disabled
-    oneshot
-    seclabel u:r:recovery:s0
-    user root
-    group root system audio media wakelock
-
-service aera-thermal-guard /system/bin/aera_thermal_guard
-    class core
-    user root
-    group root
-    disabled
-    seclabel u:r:recovery:s0
-
-# Keep thermal monitoring outside the decryption critical path.
-on property:twrp.decrypt.done=true
-    start aera-thermal-guard
-
-on property:ro.crypto.state=unencrypted
-    start aera-thermal-guard
-
-# The eSE drivers are loaded by AERA_LOAD_VENDOR_MODULES, and the Secure Element
-# HAL uses the NFC HAL to power the chip. Start each dependency in order.
-service vendor.crypto-hal-delay /system/bin/sh -c "if grep -q '^/dev/block/.* /odm ' /proc/mounts; then umount -l /odm; fi; if grep -q '^/dev/block/.* /vendor ' /proc/mounts; then umount -l /vendor; fi; setprop vendor.crypto_hal.start_nfc 1; sleep 1; setprop vendor.crypto_hal.start_se 1; sleep 1; setprop vendor.crypto_hal.start_clients 1; sleep 1; setprop vendor.crypto_hal.ready 1"
-    user root
-    group root
-    disabled
-    oneshot
-    seclabel u:r:recovery:s0
-
-on property:vendor.crypto_hal.start_nfc=1
-    start vendor.nfc_hal_service
-
-on property:vendor.crypto_hal.start_se=1
-    start vendor.secure_element
-
-on property:vendor.crypto_hal.start_clients=1
-    start vendor.weaver_nxp
-    start vendor.keymint-strongbox
-
-on early-fs
-    write /proc/sys/walt/sched_lib_name "recovery,Updater,updater,update_engine_sideload"
-    write /proc/sys/walt/sched_lib_mask_force 255
 
 on init
+    start servicemanager
+    start hwservicemanager
     write /sys/class/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
-    start vendor.boot-qti
+    setprop vendor.gatekeeper.is_security_level_spu 0
+    setprop vendor.gatekeeper.disable_spu true
     setprop prepdecrypt.setpatch true
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    symlink /dev/block/platform/soc/1d84000.ufshc/by-name /dev/block/by-name
+    symlink /dev/block/platform/soc/1d84000.ufshc /dev/block/bootdevice
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
-    # Leave role selection to Type-C detection; forcing peripheral at boot
-    # can prevent OTG hotplug when recovery starts without a USB cable.
     wait /sys/class/udc/${ro.boot.usbcontroller} 1
 
 on fs
-    wait /dev/block/platform/soc/${ro.boot.bootdevice}
-    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
-    # Early WLAN/IPA probes need their modem-partition firmware before the
-    # recovery module loader runs, not only after twrp.modules.loaded.
-    mkdir /firmware 0755 root root
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
-    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    start vendor.boot-qti
+    exec_start aera-art-platform
 
-on property:twrp.modules.loaded=true
-    start vendor.crypto-hal-delay
-    # Load ADSP firmware for PMIC
-    wait /sys/kernel/boot_adsp/ssr
-    write /sys/kernel/boot_adsp/ssr 1
-    wait /sys/class/power_supply/battery
+on property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager=running
+    start aera-art-touch-daemon
+    start vendor.touch-aidl-2
     start vendor.health-default
-    # Keep firmware available for asynchronous WLAN, IPA and ADSP requests.
+    start aera-graphics-allocator
+    start vendor.oplus.vibrator
 
-# Keep stock audio partition mounts away from the FBE critical path.
-on property:post.decrypt.modules=true
-    start aera-audio-bootstrap
-
-on property:ro.crypto.state=encrypted && property:ro.boot.dynamic_partitions=true
-    start prepdecrypt.vendor
+on property:twrp.modules.loaded=true && property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager=running
+    start aera-art-crypto
 
 on property:crypto.ready=1
-    start vendor.keymint-qti
+    start vendor.keymint
 
-on property:hwservicemanager.ready=true
-    setprop sys.boot_completed 1
+on property:post.decrypt.modules=true
+    start aera-audio-bootstrap
+    start aera-thermal-guard
 
-on property:vendor.sys.listeners.registered=true
-    start vendor.ssgtzd
-    start vendor.oplus.vibrator
+service aera-art-platform /system/bin/sh /system/bin/aera-art-platform
+    disabled
+    oneshot
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+
+service aera-art-crypto /system/bin/sh /system/bin/aera-art-crypto
+    disabled
+    oneshot
+    user root
+    group root system nfc drmrpc
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+
+service aera-art-touch-daemon /system/bin/sh /system/bin/aera-art-hal touch-daemon
+    disabled
+    user root
+    group root system input
+    seclabel u:r:recovery:s0
+
+service vendor.touch-aidl-2 /system/bin/sh /system/bin/aera-art-hal touch-hal
+    disabled
+    user root
+    group root system input inet
+    capabilities SYS_NICE
+    socket hidl2touchdaemon_client dgram 0660 root inet
+    socket hidl2touchdaemon_server dgram 0660 root inet
+    interface aidl vendor.oplus.hardware.touch.IOplusTouch/default
+    seclabel u:r:recovery:s0
+
+service vendor.boot-qti /system/bin/sh /system/bin/aera-art-hal boot
+    disabled
+    user root
+    group root system
+    interface aidl android.hardware.boot.IBootControl/default
+    seclabel u:r:recovery:s0
+
+service vendor.health-default /system/bin/sh /system/bin/aera-art-hal health
+    disabled
+    user root
+    group root system
+    interface aidl android.hardware.health.IHealth/default
+    seclabel u:r:recovery:s0
+
+service vendor.qseecomd /system/bin/sh /system/bin/aera-art-hal qseecomd
+    disabled
+    user root
+    group root system drmrpc
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper_default /system/bin/sh /system/bin/aera-art-hal gatekeeper
+    disabled
+    user root
+    group root system
+    interface aidl android.hardware.gatekeeper.IGatekeeper/default
+    seclabel u:r:recovery:s0
+
+service vendor.keymint /system/bin/sh /system/bin/aera-art-hal keymint
+    disabled
+    user root
+    group root system drmrpc
+    interface aidl android.hardware.security.keymint.IKeyMintDevice/default
+    seclabel u:r:recovery:s0
+
+service vendor.keymint4-strongbox /system/bin/sh /system/bin/aera-art-hal strongbox
+    disabled
+    user root
+    group root system nfc drmrpc
+    capabilities WAKE_ALARM
+    interface aidl android.hardware.security.keymint.IKeyMintDevice/strongbox
+    seclabel u:r:recovery:s0
+
+service vendor.weaver_nxp /system/bin/sh /system/bin/aera-art-hal weaver
+    disabled
+    user root
+    group root system drmrpc
+    capabilities WAKE_ALARM
+    interface aidl android.hardware.weaver.IWeaver/default
+    seclabel u:r:recovery:s0
+
+service vendor.secure_element /system/bin/sh /system/bin/aera-art-hal secure-element
+    disabled
+    user root
+    group root nfc system
+    interface aidl android.hardware.secure_element.ISecureElement/eSE1
+    seclabel u:r:recovery:s0
+
+service vendor.nfc_hal_service /system/bin/sh /system/bin/aera-art-hal nfc
+    disabled
+    user root
+    group root nfc drmrpc system radio
+    interface aidl android.hardware.nfc.INfc/default
+    seclabel u:r:recovery:s0
+
+service prepdecrypt.vendor /system/bin/sh /vendor/bin/prepdecrypt.sh
+    disabled
+    oneshot
+    user root
+    group root system
+    seclabel u:r:recovery:s0
+
+service aera-graphics-allocator /system/bin/sh /system/bin/aera-art-hal graphics-allocator
+    disabled
+    user root
+    group root graphics drmrpc
+    capabilities SYS_NICE
+    interface aidl android.hardware.graphics.allocator.IAllocator/default
+    seclabel u:r:recovery:s0
+
+service vendor.oplus.vibrator /system/bin/sh /system/bin/aera-art-hal vibrator
+    disabled
+    user root
+    group root system
+    interface aidl android.hardware.vibrator.IVibrator/default
+    seclabel u:r:recovery:s0
+
+service vendor.oplus.charger /system/bin/sh /system/bin/aera-art-hal charger
+    disabled
+    user root
+    group root system
+    seclabel u:r:recovery:s0
+
+service aera-audio-bootstrap /system/bin/sh /system/bin/aera-audio-bootstrap
+    disabled
+    oneshot
+    user root
+    group root system audio media wakelock
+    seclabel u:r:recovery:s0
+
+service aera-pd-mapper /system/bin/sh /system/bin/aera-art-hal pd-mapper
+    disabled
+    user root
+    group root system
+    seclabel u:r:recovery:s0
+
+service aera-dspservice /system/bin/sh /system/bin/aera-art-hal dspservice
+    disabled
+    user root
+    group root system wakelock
+    capabilities BLOCK_SUSPEND
+    interface aidl vendor.qti.hardware.dsp.IDspService/default
+    seclabel u:r:recovery:s0
+
+service aera-audioadsprpcd /system/bin/sh /system/bin/aera-art-hal audioadsprpcd audiopd adsp
+    disabled
+    user root
+    group root system audio media
+    seclabel u:r:recovery:s0
+
+service aera-agm-service /system/bin/sh /system/bin/aera-art-audio service
+    disabled
+    user root
+    group root system audio media wakelock
+    interface aidl vendor.qti.hardware.agm.IAGM/default
+    interface aidl vendor.qti.hardware.pal.IPAL/default
+    seclabel u:r:recovery:s0
+
+service aera-thermal-guard /system/bin/aera_thermal_guard
+    disabled
+    user root
+    group root
+    seclabel u:r:recovery:s0

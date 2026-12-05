@@ -1,16 +1,13 @@
-// Copyright (C) 2026 AERA Recovery Project contributors
-// SPDX-License-Identifier: Apache-2.0
-
 license {
-    name: "aera_infiniti_qrtr_license",
+    name: "aera_art_qrtr_license",
     visibility: [":__subpackages__"],
     license_kinds: ["SPDX-license-identifier-BSD-3-Clause"],
     license_text: ["qrtr/LICENSE"],
 }
 
 cc_library_static {
-    name: "libaera_infiniti_qrtr",
-    licenses: ["aera_infiniti_qrtr_license"],
+    name: "libaera_art_qrtr",
+    licenses: ["aera_art_qrtr_license"],
     recovery_available: true,
     srcs: ["qrtr/lib/qrtr.c", "qrtr/lib/qmi.c", "qrtr/lib/logging.c"],
     local_include_dirs: ["qrtr/include"],
@@ -19,9 +16,9 @@ cc_library_static {
 }
 
 cc_binary {
-    name: "aera-infiniti-wlan-mac",
+    name: "aera-art-wlan-mac",
     recovery: true,
     srcs: ["aera_wlan_mac.c"],
-    static_libs: ["libaera_infiniti_qrtr"],
+    static_libs: ["libaera_art_qrtr"],
     cflags: ["-Wall", "-Wextra", "-Werror"],
 }

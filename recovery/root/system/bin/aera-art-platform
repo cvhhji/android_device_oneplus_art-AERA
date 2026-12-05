@@ -1,0 +1,36 @@
+#!/system/bin/sh
+set -eu
+PATH=/system/bin:/sbin
+export PATH
+suffix=$(getprop ro.boot.slot_suffix)
+case "$suffix" in
+    _a|_b) ;;
+    *)
+        slot=$(getprop ro.boot.slot)
+        case "$slot" in
+            a|b) suffix=_$slot ;;
+            *)
+                attempt=0
+                while :; do
+                    slot=$(bootctl get-current-slot 2>/dev/null) && break
+                    attempt=$((attempt + 1))
+                    [ "$attempt" -lt 50 ] || exit 1
+                    sleep 0.1
+                done
+                case "$slot" in
+                    0) suffix=_a ;;
+                    1) suffix=_b ;;
+                    *) exit 1 ;;
+                esac
+                ;;
+        esac
+        setprop ro.boot.slot_suffix "$suffix"
+        ;;
+esac
+[ -b "/dev/block/by-name/vendor_boot$suffix" ] || exit 1
+mkdir -p /firmware /vendor/firmware_mnt /vendor/odm /odm /vendor/etc/wifi /tmp/recovery/sockets
+if ! grep -q ' /odm ' /proc/mounts; then
+    mount -o bind /vendor/odm /odm
+fi
+/system/bin/aera-runtime-stage /vendor/etc/aera-runtime.json firmware >/dev/null
+setprop vendor.aera.art.platform_ready 1

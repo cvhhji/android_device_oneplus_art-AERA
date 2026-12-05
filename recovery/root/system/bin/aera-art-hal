@@ -1,0 +1,12 @@
+#!/system/bin/sh
+set -eu
+case "${1:-}" in
+    touch-hal|touch-daemon|keymint|gatekeeper|strongbox|weaver|secure-element|nfc|boot|health|supplicant|qseecomd|graphics-allocator|vibrator|charger|pd-mapper|dspservice|audioadsprpcd|fingerprint) service_name=$1 ;;
+    *) exit 2 ;;
+esac
+shift
+payload=/vendor/art-abi/bin/$service_name
+if [ "$service_name" = charger ]; then
+    payload=/vendor/bin/aera-oplus-charger
+fi
+exec /vendor/art-abi/bin/linker64 --library-path /vendor/art-abi/lib64:/vendor/aera-stock-odm-lib64:/vendor/aera-stock-lib64 "$payload" "$@"

@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Point AERA OTA and signed plugin downloads at the owner's Gitee mirror.
-
-Gitee raw asset branches and release assets are the primary endpoints for
-mainland networks. GitHub Releases remain the fallback where Gitee is slow or
-unavailable.
-"""
 
 from pathlib import Path
+import os
 import sys
 
 
@@ -38,6 +33,8 @@ def main() -> None:
     root = Path(sys.argv[1])
     github_repository = validate_repository(sys.argv[2], "GitHub")
     gitee_repository = validate_repository(sys.argv[3], "Gitee")
+    plugin_repository = validate_repository(
+        os.environ.get("AERA_PLUGIN_GITHUB_REPOSITORY", github_repository), "GitHub plugins")
 
     github_release_base = f"https://github.com/{github_repository}/releases"
     gitee_asset_base = f"https://gitee.com/{gitee_repository}/raw"
@@ -46,7 +43,7 @@ def main() -> None:
     )
     gitee_plugin_package_base = gitee_plugin_catalog_base
     github_plugin_base = (
-        f"https://raw.githubusercontent.com/{github_repository}/"
+        f"https://raw.githubusercontent.com/{plugin_repository}/"
         "aera-16.0/vendor/aera-plugins/"
     )
 

@@ -1,0 +1,5 @@
+#!/system/bin/sh
+set -eu
+[ "${1:-}" = service ] || exit 2
+export LD_LIBRARY_PATH=/vendor/art-abi/lib64:/vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/aera-stock-odm-lib64:/vendor/lib64:/system/lib64
+exec /vendor/art-abi/bin/linker64 --library-path "$LD_LIBRARY_PATH" /system/bin/aera-audio-service --art-stock-agm

@@ -1,11 +1,9 @@
 on property:twrp.decrypt.done=true
-    start aera-infiniti-wlan-mac
+    start aera-art-wlan-mac
 
 on property:post.decrypt.modules=true
-    start aera-infiniti-wlan-mac
+    start aera-art-wlan-mac
     setprop sys.aera.wlan.up 0
-    chmod 222 /sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-peach/fs_ready
-    write /sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-peach/fs_ready 1
     start aera-wlan-ready
 
 on property:wifi.driver.ready=true
@@ -15,17 +13,15 @@ on property:wifi.driver.ready=true
 
 on property:sys.aera.wlan.up=1 && property:wifi.driver.ready=true
     setprop sys.aera.wlan.up 0
-    mkdir /tmp/recovery 0777 root root
-    mkdir /tmp/recovery/sockets 0777 root root
     start wpa_supplicant
 
-service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/recovery/sockets -c/vendor/etc/wifi/wpa_supplicant.conf
+service wpa_supplicant /system/bin/sh /system/bin/aera-art-hal supplicant -Dnl80211 -iwlan0 -dd -O/tmp/recovery/sockets -c/vendor/etc/wifi/wpa_supplicant.conf
     disabled
+    user root
+    group root system wifi inet
     seclabel u:r:recovery:s0
 
-# Serve the recovery MAC locally instead of waiting for the offline modem DMS.
-service aera-infiniti-wlan-mac /system/bin/aera-infiniti-wlan-mac
-    class core
+service aera-art-wlan-mac /system/bin/aera-art-wlan-mac
     disabled
     oneshot
     user root
@@ -33,9 +29,10 @@ service aera-infiniti-wlan-mac /system/bin/aera-infiniti-wlan-mac
     seclabel u:r:recovery:s0
     stdio_to_kmsg
 
-service aera-wlan-ready /system/bin/sh -c "until test -e /sys/class/net/wlan0; do sleep 1; done; setprop wifi.driver.ready true"
+service aera-wlan-ready /system/bin/sh /system/bin/aera-art-wifi-ready
     disabled
     oneshot
     user root
     group root
     seclabel u:r:recovery:s0
+    stdio_to_kmsg

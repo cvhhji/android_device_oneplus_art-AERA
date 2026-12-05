@@ -1,1 +1,3 @@
 .vscode-ctags
+__pycache__/
+*.py[cod]
