@@ -6,7 +6,6 @@ on:
       - aera-art-17.0
     paths-ignore:
       - ".github/workflows/**"
-      - "tools/publish_aera_gitee_branch.sh"
       - "tools/patch_aera_integrations.py"
       - "tools/prepare_aera_gitee_recovery_assets.py"
   workflow_dispatch:
@@ -26,8 +25,9 @@ jobs:
       AERA_ROOT: /home/runner/android/AERA_16.0
       AERA_OUT: /home/runner/android/AERA_16.0/out
       GH_TOKEN: ${{ github.token }}
-      GITEE_REPOSITORY: zaomi/android_device_oneplus_infiniti-AERA
+      GITEE_REPOSITORY: zaomi/android_device_oneplus_art-AERA
       AERA_PLUGIN_GITHUB_REPOSITORY: cvhhji/android_device_oneplus_infiniti-AERA
+      AERA_PLUGIN_GITEE_REPOSITORY: zaomi/android_device_oneplus_infiniti-AERA
       CCACHE_EXEC: /usr/bin/ccache
       USE_CCACHE: "1"
 
@@ -178,13 +178,13 @@ jobs:
           source build/envsetup.sh
           lunch twrp_art-bp2a-eng
 
-          mka adbd curl bootctl vendorbootimage &
+          m -j2 adbd curl bootctl vendorbootimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
             if kill -0 "$build_pid" 2>/dev/null; then
               echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12
+              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
               free -h
               df -h "$AERA_ROOT"
             fi
@@ -245,6 +245,13 @@ jobs:
             cd "$release_dir"
             sha256sum "$image_name" "$zip_name" > SHA256SUMS
           )
+          release_tag="AERA-17.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
+          python3 "$GITHUB_WORKSPACE/tools/prepare_aera_catalog.py" \
+            "$release_dir" art "$GITHUB_REPOSITORY" "$GITEE_REPOSITORY" \
+            "$release_tag" "$GITHUB_WORKSPACE/RELEASE_NOTES.md"
+          python3 "$GITHUB_WORKSPACE/tools/prepare_aera_gitee_recovery_assets.py" \
+            "$release_dir" "$RUNNER_TEMP/aera-art-mirror-assets" "$GITEE_REPOSITORY" \
+            "$GITHUB_REPOSITORY" "$release_tag" art
 
       - name: Save the art recovery image and signed installer
         if: always() && steps.package.outcome == 'success'

@@ -3445,5 +3445,22 @@
   ],
   "dt_needed_closure_complete": true,
   "dynamic_loading_verified": false,
-  "runtime_verified": false
+  "runtime_verified": false,
+  "archive_parts": [
+    {
+      "filename": "art-hardware.tar.part000",
+      "bytes": 33554432,
+      "sha256": "2610f2a6f968e03c567d832bf078a00e26e720f6266f69d81437e75300f57041"
+    },
+    {
+      "filename": "art-hardware.tar.part001",
+      "bytes": 33554432,
+      "sha256": "ddfd0b52b949715d776cd6309fcd27989ea2a6bda7410eebefe3c9cee4b90a87"
+    },
+    {
+      "filename": "art-hardware.tar.part002",
+      "bytes": 5165056,
+      "sha256": "2b72d11387486e2a1574009e49d9f71247fc1c857cc9539b0df57929751fed08"
+    }
+  ]
 }

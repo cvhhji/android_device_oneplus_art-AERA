@@ -35,11 +35,13 @@ def main() -> None:
     gitee_repository = validate_repository(sys.argv[3], "Gitee")
     plugin_repository = validate_repository(
         os.environ.get("AERA_PLUGIN_GITHUB_REPOSITORY", github_repository), "GitHub plugins")
+    plugin_gitee_repository = validate_repository(
+        os.environ.get("AERA_PLUGIN_GITEE_REPOSITORY", gitee_repository), "Gitee plugins")
 
     github_release_base = f"https://github.com/{github_repository}/releases"
     gitee_asset_base = f"https://gitee.com/{gitee_repository}/raw"
     gitee_plugin_catalog_base = (
-        f"{gitee_asset_base}/aera-16.0/vendor/aera-plugins/"
+        f"https://gitee.com/{plugin_gitee_repository}/raw/aera-16.0/vendor/aera-plugins/"
     )
     gitee_plugin_package_base = gitee_plugin_catalog_base
     github_plugin_base = (

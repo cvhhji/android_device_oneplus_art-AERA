@@ -1,6 +1,6 @@
 # OnePlus 16 AERA Recovery
 
-这是 infiniti AERA 设备树的 art 适配分支，目标是完整 AERA 原生 recovery。Skyward 仅用于核对设备启动、触摸和 WiFi 实现。
+这是 OnePlus 16 的独立 AERA 设备树仓库，目标是完整 AERA 原生 recovery。Skyward 仅用于核对设备启动、触摸和 WiFi 实现。
 
 | 项目 | 配置 |
 |---|---|
@@ -21,7 +21,9 @@ AERA 的构建平台仍为上游 Android 16 分支。17.0 是产物名称，设�
 
 ## 构建与产物
 
-推送本分支会触发 GitHub Actions 的 Build AERA Recovery art。流程同步精确 revision 的 AERA 核心和依赖，编译 AERA，生成 vendor_boot 镜像及签名安装 ZIP，并保存摘要和核验报告。该流程只交付 Actions artifact，不自动发布 Release。
+推送本分支会触发 GitHub Actions 的 Build AERA Recovery art。流程同步精确 revision 的 AERA 核心和依赖，编译 AERA，生成 vendor_boot 镜像及签名安装 ZIP，并保存摘要和核验报告。先核验 Actions artifact，再发布 Release 和镜像更新通道。
+
+GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json，GitHub Release 提供备用目录及完整签名安装包。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
 
 打包保留参考镜像中全部非 recovery 片段、DTB、bootconfig、ramdisk 名称及 board ID。安装 ZIP 的两个入口都只更新实际启动的 vendor_boot 槽位，无法确定槽位时停止。
 
