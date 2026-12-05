@@ -16,9 +16,12 @@ def main():
     replace(root / "runtime_compression/pack_ramdisk.py",
             '"aera-device-runtime/", "vendor/aera-stock-lib64/",',
             '"aera-device-runtime/", "vendor/art-abi/", "vendor/aera-stock-lib64/",')
+    replace(root / "runtime_compression/pack_ramdisk.py",
+            'if name.endswith(".so"):\n            by_basename.setdefault',
+            'if name.endswith(".so") and not name.startswith("vendor/art-abi/"):\n            by_basename.setdefault')
     replace(root / "aera_abl.cpp", '{"abl_a", "abl_b", "abl"}',
             '{"uefi_a", "uefi_b", "uefi"}')
-    print("art runtime compression includes its OEM ABI; bootloader inspection uses UEFI partitions")
+    print("art runtime compression isolates its post-extraction OEM ABI; bootloader inspection uses UEFI partitions")
 
 
 if __name__ == "__main__":

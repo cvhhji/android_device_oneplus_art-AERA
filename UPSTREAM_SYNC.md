@@ -11,3 +11,5 @@
 解密启动先从已安装系统读取真实版本、SDK、codename 及安全补丁，再启动默认 KeyMint 与 StrongBox；所有必要接口注册后才报告 crypto.ready。OneKeyMint 的 ELF 已确认读取 SDK；本机实际为 37 / REL。prepdecrypt.vendor 保留为完整准备流程的入口，供原生 fastbootd 返回流程重新启动。
 
 更新目录使用 art 独立的 GitHub/Gitee 仓库，共享签名插件另行使用既有插件源。硬件归档拆为三个小于 Gitee 单文件限制的分片，逐片及整包摘要均校验，拼接后的 279 个文件与原归档一致。Gitee 源码分支使用独立快照历史并记录准确 GitHub 源码 SHA 和逐文件摘要，保留已有分支历史。
+
+压缩器的 bootstrap 依赖解析排除 vendor/art-abi 私有库目录：早期 init 与 ADB 使用 recovery 的系统 linker，OEM 服务在运行包解压后才使用私有 linker，不能因同名 libc 等库把两套 ABI 都留在未压缩的 bootstrap 中。
