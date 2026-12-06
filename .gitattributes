@@ -1,5 +1,0 @@
-* text=auto eol=lf
-vendor/aera-plugins/* -text
-network/*.pem -text
-prebuilt/** -text
-prebuilt/**/*.json text eol=lf

@@ -1,4 +1,0 @@
-/data flags=backup=1;wipeingui
-/vendor_boot flags=backup=1;flashimg=1;slotselect;display="Vendor Boot"
-/boot flags=backup=1;flashimg=1;slotselect
-/init_boot flags=backup=1;flashimg=1;slotselect
