@@ -236,6 +236,10 @@
         {
           "source": "vendor",
           "path": "lib64/libagmmixer.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libadsp_default_listener.so"
         }
       ],
       "library_search": [

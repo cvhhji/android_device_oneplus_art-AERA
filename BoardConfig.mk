@@ -189,7 +189,7 @@ AERA_DEFAULT_LANGUAGE := zh_CN
 AERA_DEFAULT_TIMEZONE := TAIST-8
 AERA_EXTRA_LANGUAGES := true
 AERA_LOAD_VENDOR_MODULES := "oplus_bsp_tp_common.ko oplus_bsp_tp_custom.ko oplus_bsp_tp_notify.ko oplus_hbp_core.ko oplus_bsp_tp_hbp_goodix_gt99x6.ko oplus_bsp_tp_hbp_oplus_t_series.ko oplus_bsp_tp_hbp_syna_s3910.ko oplus_chg_v2.ko nxp-nci.ko"
-AERA_LOAD_VENDOR_MODULES := "$(subst ",,$(AERA_LOAD_VENDOR_MODULES)) audio_pkt_dlkm.ko q6_dlkm.ko adsp_loader_dlkm.ko lpass_cdc_wsa2_macro_dlkm.ko lpass_cdc_wsa_macro_dlkm.ko lpass_cdc_va_macro_dlkm.ko lpass_cdc_rx_macro_dlkm.ko lpass_cdc_tx_macro_dlkm.ko lpass_bt_swr_dlkm.ko machine_dlkm.ko oplus_audio_extend.ko oplus_audio_tfa98xx.ko oplus_audio_daemon.ko oplus_audio_netlink.ko frpc-adsprpc.ko"
+AERA_LOAD_VENDOR_MODULES := "$(subst ",,$(AERA_LOAD_VENDOR_MODULES)) audio_pkt_dlkm.ko q6_dlkm.ko adsp_loader_dlkm.ko pinctrl_lpi_dlkm.ko stub_dlkm.ko swr_haptics_dlkm.ko hdmi_dlkm.ko lpass_cdc_wsa2_macro_dlkm.ko lpass_cdc_wsa_macro_dlkm.ko lpass_cdc_va_macro_dlkm.ko lpass_cdc_rx_macro_dlkm.ko lpass_cdc_tx_macro_dlkm.ko lpass_bt_swr_dlkm.ko machine_dlkm.ko oplus_audio_extend.ko oplus_audio_tfa98xx.ko oplus_audio_daemon.ko oplus_audio_netlink.ko frpc-adsprpc.ko"
 
 
 
