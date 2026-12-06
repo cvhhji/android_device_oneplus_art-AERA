@@ -24,8 +24,8 @@ def main():
             '"system/etc/terminfo/",',
             '"system/etc/terminfo/", "system/etc/aera-browser-gpu/", "system/etc/aera/",')
     replace(root / "runtime_compression/pack_ramdisk.py",
-            '"system/bin/sh", "system/bin/adbd", "system/bin/logd",',
-            '"system/bin/sh", "system/bin/adbd",')
+            '"system/bin/sh", "system/bin/adbd", "system/bin/logd",\n',
+            '"system/bin/sh", "system/bin/adbd",\n')
     replace(root / "runtime_compression/pack_ramdisk.py",
             '"system/bin/ueventd", "system/bin/servicemanager",\n'
             '              "system/bin/hwservicemanager", "system/bin/vndservicemanager"}',
