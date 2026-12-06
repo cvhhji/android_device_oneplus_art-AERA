@@ -25,6 +25,10 @@ AERA 的构建平台仍为上游 Android 16 分支。17.0 是产物名称，设�
 
 GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json。原生更新下载 recovery.cpio 和 recovery.cpio.sig，Gitee 分片在下载后自动重组，GitHub Release 提供完整载荷和备用地址。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
 
+更新目录优先读取 GitHub 的独立 aera-recovery-assets 分支，Gitee 同名目录作为备用。GitHub 通道使用已发布 Release 的完整 CPIO 和签名，Gitee 直传尚未完成时也能正常使用。没有已验收发布版本时，目录明确保持空机型列表；新版本通过验收并发布资产后，使用 tools/publish_update_catalog.py 普通快进更新目录。
+
+冷启动在安全服务前同步准备当前槽固件 RAM 快照和 persist 只读挂载，读取本机 ATS2 与 RTC 校正时间。ADB 随 recovery 启动，成功解密存储后默认同时启用 MTP，使用 18d1:4ee2 复合接口；用户可在当前会话手动关闭。
+
 art 源码不重复保存共享插件下载包；构建和运行时按签名插件源获取。
 
 首次刷入可使用完整 vendor_boot.img。后续原生更新和安装 ZIP 都读取当前启动槽的 vendor_boot，备份后只替换名为 recovery、类型为 2 的恢复片段，再打包并校验写回结果。当前镜像的其他片段、DTB、bootconfig、ramdisk 名称及 board ID 均保留；无法确定槽位、签名不符或片段超过空间预算时停止。原镜像备份保存在内部存储 AERA/Backups/vendor_boot。

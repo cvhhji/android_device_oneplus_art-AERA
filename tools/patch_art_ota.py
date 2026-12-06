@@ -20,6 +20,15 @@ def main():
     header.write_text(text, newline="\n")
     path = update / "update_manager.cpp"
     text = path.read_text()
+    for name, filename in (("Stable", "catalog.json"), ("Nightly", "catalog-nightly.json")):
+        primary = f"https://gitee.com/zaomi/android_device_oneplus_art-AERA/raw/aera-recovery-assets/{filename}"
+        github = f"https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/latest/download/{filename}"
+        published = f"https://raw.githubusercontent.com/cvhhji/android_device_oneplus_art-AERA/aera-recovery-assets/{filename}"
+        text = once(text, f'constexpr char k{name}CatalogUrl[] =\n    "{primary}";',
+                    f'constexpr char k{name}CatalogUrl[] =\n    "{published}";')
+        text = once(text, f'constexpr char kGithub{name}CatalogUrl[] =\n    "{github}";',
+                    f'constexpr char kMirror{name}CatalogUrl[] =\n    "{primary}";')
+        text = text.replace(f"kGithub{name}CatalogUrl", f"kMirror{name}CatalogUrl")
     if '#include "art_vendorboot_runner.hpp"' not in text:
         text = '#include "art_vendorboot_runner.hpp"\n' + text
     start = text.index("bool SafeFilename(")

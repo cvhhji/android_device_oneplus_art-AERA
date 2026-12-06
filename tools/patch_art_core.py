@@ -78,7 +78,13 @@ def main():
             '\t\t\tLOGERR("art hardware encryption services did not become ready; data remains encrypted.\\n");\n'
             '\t\t\treturn;\n'
             '\t\t}\n'
+            '\t\tTWFunc::Fixup_Time_On_Boot("/mnt/vendor/persist/time/");\n'
             '\t\tSet_Crypto_State();')
+    replace(root / "twrp.cpp",
+            '  \tTWFunc::OrangeFox_Startup();\n',
+            '  \tTWFunc::OrangeFox_Startup();\n'
+            '\tDataManager::SetValue("tw_mtp_enabled", 1);\n'
+            '\tLOGINFO("art USB: MTP is enabled by default.\\n");\n')
     print("art runtime compression isolates its post-extraction OEM ABI; bootloader inspection uses UEFI partitions")
 
 

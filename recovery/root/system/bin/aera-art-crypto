@@ -23,6 +23,10 @@ wait_interface() {
 }
 setprop crypto.ready 0
 setprop vendor.aera.art.props_ready 0
+if ! /system/bin/sh /system/bin/aera-art-platform; then
+    fail_crypto 'Cannot prepare the installed firmware runtime.'
+fi
+[ "$(getprop vendor.aera.art.platform_ready)" = 1 ] || fail_crypto 'Installed firmware runtime is not ready.'
 setprop ctl.start vendor.qseecomd
 if ! /system/bin/sh /vendor/bin/prepdecrypt.sh; then
     fail_crypto 'Cannot prepare installed system security properties.'
