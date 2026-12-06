@@ -57,6 +57,9 @@ jobs:
             python3-cryptography python3-requests python-is-python3 rsync schedtool squashfs-tools \
             unzip xsltproc zip zlib1g-dev
 
+      - name: Build the pinned packaging XZ encoder
+        run: bash tools/prepare_art_xz.sh
+
       - name: Verify deferred vendor ramdisk compression integration
         run: python3 -B -m unittest discover -s tools/tests -p test_art_build_integration.py -v
 

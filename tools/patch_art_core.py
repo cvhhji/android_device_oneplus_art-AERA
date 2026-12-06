@@ -33,6 +33,9 @@ def main():
     replace(root / "runtime_compression/pack_ramdisk.py",
             '[str(xz), "-9", "--threads=1", "--check=crc64", "-c"]',
             '[str(xz), "--threads=1", "--check=crc64", "--lzma2=preset=9e,lc=2,lp=2,dict=64MiB", "-c"]')
+    replace(root / "runtime_compression/pack_ramdisk.py", 'import io\n', 'import io\nimport os\n')
+    replace(root / "runtime_compression/pack_ramdisk.py", '    xz = next((parent / ',
+            '    xz = pathlib.Path(os.environ["AERA_PACKAGING_XZ"]) if os.environ.get("AERA_PACKAGING_XZ") else next((parent / ')
     replace(root / "runtime_compression/pack_ramdisk.py",
             'if name.endswith(".so"):\n            by_basename.setdefault',
             'if name.endswith(".so") and not name.startswith("vendor/art-abi/"):\n            by_basename.setdefault')
