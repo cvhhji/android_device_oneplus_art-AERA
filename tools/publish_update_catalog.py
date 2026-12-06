@@ -25,13 +25,16 @@ def gh_api(path):
     return json.loads(result.stdout)
 
 
-def prepare(directory):
+def prepare(directory, channel):
     publication = json.loads((directory / "github-publication.json").read_text(encoding="utf-8"))
     verification = json.loads((directory / "verification/artifact-verification.json").read_text(encoding="utf-8"))
     if not publication["published"] or publication["repository"] != REPOSITORY or publication["source_commit"] != verification["source_commit"]:
         raise ValueError("The reviewed GitHub publication differs")
     release = gh_api(f"repos/{REPOSITORY}/releases/tags/{publication['tag']}")
-    if release["draft"] or release["prerelease"] or release["target_commitish"] != publication["source_commit"]:
+    validation = publication.get("publication_mode") == "ota-validation"
+    if validation and (channel != "nightly" or publication.get("validation_round") not in (1, 2)):
+        raise ValueError("An OTA validation build may only update the nightly test channel")
+    if release["draft"] or release["prerelease"] != validation or release["target_commitish"] != publication["source_commit"]:
         raise ValueError("The complete reviewed release has not been published")
     assets = {item["name"]: item for item in release["assets"]}
     for item in publication["assets"]:
@@ -53,6 +56,8 @@ def prepare(directory):
             raise ValueError("The catalog does not identify the published signed recovery fragment")
     published_files = {}
     for name, raw in files.items():
+        if channel == "nightly" and name != "catalog-nightly.json":
+            continue
         catalog = json.loads(raw)
         entry = catalog["devices"]["art"]
         entry["ota_url"] = entry["fallback_url"]
@@ -69,6 +74,7 @@ def main():
     group.add_argument("--initialize", action="store_true")
     group.add_argument("--directory", type=Path)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--channel", choices=("nightly", "both"), default="both")
     options = parser.parse_args()
     if not GIT or not GH or git("remote", "get-url", "origin").rstrip("/").removesuffix(".git") != "https://github.com/" + REPOSITORY:
         raise ValueError("The authorized art repository tools or origin differ")
@@ -79,7 +85,7 @@ def main():
             raise ValueError("An existing update branch must not be reinitialized")
         files = {name: b'{\n  "schema": 1,\n  "devices": {}\n}\n' for name in NAMES}
     else:
-        files = prepare(options.directory.resolve())
+        files = prepare(options.directory.resolve(), options.channel)
     if previous:
         git("fetch", "--no-tags", "origin", "refs/heads/" + BRANCH)
         if git("rev-parse", "FETCH_HEAD") != previous:
@@ -87,6 +93,10 @@ def main():
         entries = set(git("ls-tree", "--name-only", previous).splitlines())
         if entries != set(NAMES):
             raise ValueError("The update branch contains unreviewed files")
+        for name in set(NAMES) - set(files):
+            files[name] = subprocess.check_output([GIT, "-C", str(ROOT), "show", previous + ":" + name])
+    if set(files) != set(NAMES):
+        raise ValueError("Both catalog files must be preserved when preparing a channel update")
     parent = previous or git("rev-parse", "HEAD")
     entries = []
     for name, raw in sorted(files.items()):
@@ -118,6 +128,7 @@ def main():
         verified.append({"url": url, "sha256": hashlib.sha256(actual).hexdigest(), "bytes": len(actual)})
     report = {"repository": REPOSITORY, "branch": BRANCH, "parent": parent, "commit": commit,
               "initialized_without_installable_release": options.initialize, "ordinary_fast_forward": True,
+              "updated_channel": options.channel,
               "anonymous_bare_catalogs_verified": verified}
     options.report.parent.mkdir(parents=True, exist_ok=True)
     options.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
