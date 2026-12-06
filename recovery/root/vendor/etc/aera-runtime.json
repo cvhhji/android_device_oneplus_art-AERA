@@ -239,6 +239,38 @@
         },
         {
           "source": "vendor",
+          "path": "lib64/libagm_mixer_plugin.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libagm_pcm_plugin.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libstream_pcm.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libsession_pcm.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libsession_pcm_config.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libdev_handset.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libtinycompress_module_agm.so"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libopluspal.so"
+        },
+        {
+          "source": "vendor",
           "path": "lib64/libadsp_default_listener.so"
         }
       ],
@@ -275,7 +307,10 @@
         "/vendor/lib/rfsa/adsp",
         "/vendor/dsp",
         "/odm/firmware",
-        "/odm/etc/acdbdata"
+        "/odm/etc/acdbdata",
+        "/odm/etc/mixer_paths.xml",
+        "/odm/etc/resourcemanager.xml",
+        "/odm/etc/usecaseKvManager.xml"
       ],
       "bindings": [
         {
@@ -326,6 +361,18 @@
         {
           "from": "odm/etc/usecaseKvManager.xml",
           "to": "/vendor/etc/usecaseKvManager.xml"
+        },
+        {
+          "from": "odm/etc/mixer_paths.xml",
+          "to": "/odm/etc/mixer_paths.xml"
+        },
+        {
+          "from": "odm/etc/resourcemanager.xml",
+          "to": "/odm/etc/resourcemanager.xml"
+        },
+        {
+          "from": "odm/etc/usecaseKvManager.xml",
+          "to": "/odm/etc/usecaseKvManager.xml"
         },
         {
           "from": "vendor/etc/audio/sku_art/plugin_manager.xml",
