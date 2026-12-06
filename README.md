@@ -31,6 +31,8 @@ GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zao
 
 art 源码不重复保存共享插件下载包；构建和运行时按签名插件源获取。
 
+浏览器使用 KGSL GPU 接口，解密后从当前系统加载 msm_kgsl.ko，并沿用原厂节点权限。独立的 Build art browser GPU runtime 工作流在 ARM64 Alpine 中编译固定 Mesa 源码 406c855703729224ee9eb2cbe9334f687167f99d，只生成 KGSL Turnip 驱动，避免带入桌面窗口系统依赖。Adreno 850 的 SFU repeat 修正参考 [Droid-Deck/Drivers #8](https://github.com/Droid-Deck/Drivers/pull/8)，仅作用于本机芯片 ID。工作流同时生成 GPU 初始化、命令提交和向量计算诊断程序；这些结果与浏览器实际网页验收分别记录。
+
 首次刷入可使用完整 vendor_boot.img。后续原生更新和安装 ZIP 都读取当前启动槽的 vendor_boot，备份后只替换名为 recovery、类型为 2 的恢复片段，再打包并校验写回结果。当前镜像的其他片段、DTB、bootconfig、ramdisk 名称及 board ID 均保留；无法确定槽位、签名不符或片段超过空间预算时停止。原镜像备份保存在内部存储 AERA/Backups/vendor_boot。
 
 ## 上游同步

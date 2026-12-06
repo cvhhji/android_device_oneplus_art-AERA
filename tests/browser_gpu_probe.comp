@@ -1,0 +1,9 @@
+#version 450
+layout(local_size_x = 1) in;
+layout(std430, set = 0, binding = 0) buffer Values {
+    vec4 value[];
+} data;
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    data.value[index + 8] = sqrt(data.value[index]);
+}

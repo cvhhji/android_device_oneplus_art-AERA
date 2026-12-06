@@ -1,0 +1,30 @@
+name: Build art browser GPU runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the pinned ARM64 musl KGSL driver and GPU probe
+        run: |
+          set -euo pipefail
+          mkdir gpu-runtime-build
+          docker pull alpine:3.24
+          docker image inspect alpine:3.24 --format '{{index .RepoDigests 0}}' >gpu-runtime-build/CONTAINER
+          docker run --rm -v "$PWD:/work" -w /work alpine:3.24 sh tools/build_art_browser_gpu.sh
+          printf '%s\n' "$GITHUB_SHA" >gpu-runtime-build/SOURCE_COMMIT
+          (cd gpu-runtime-build && sha256sum libvulkan_freedreno.so gpu-probe gpu-probe.spv >SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: AERA-art-browser-gpu-${{ github.sha }}
+          path: gpu-runtime-build/
+          retention-days: 14
+          if-no-files-found: error
