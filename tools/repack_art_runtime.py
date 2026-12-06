@@ -11,6 +11,7 @@ import tarfile
 
 import art_vendor_boot
 from art_audio_runtime_config import PATH as AUDIO_PATH, validate as validate_audio_config
+from art_cpu_governor_config import PATH as GOVERNOR_PATH, validate as validate_governor_config
 
 
 def digest(data):
@@ -36,7 +37,7 @@ def contents(packer, raw):
     return records
 
 
-def repack(image, packer, lz4, audio_config=None, audio_manifest=None):
+def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_config=None, governor_manifest=None):
     parsed = art_vendor_boot.parse(image)
     fragments = [entry for entry in parsed["fragments"] if entry["type"] == 2 and entry["name"] == "recovery"]
     if len(fragments) != 1:
@@ -77,28 +78,44 @@ def repack(image, packer, lz4, audio_config=None, audio_manifest=None):
         overlay = audio_manifest
         entry.data = audio_config
         entry.fields[6] = len(audio_config)
+    governor_overlay = None
+    if governor_config is not None:
+        candidates = [entry for entry in expanded if entry.name == GOVERNOR_PATH]
+        if len(candidates) != 1 or not stat.S_ISREG(candidates[0].fields[1]):
+            raise ValueError("The native checkpoint lacks its governor initialization file")
+        entry = candidates[0]
+        checked = validate_governor_config(entry.data, governor_config)
+        if governor_manifest is None or any(governor_manifest.get(key) != value for key, value in checked.items()):
+            raise ValueError("The governor configuration differs from the pinned assembly manifest")
+        governor_overlay = governor_manifest
+        entry.data = governor_config
+        entry.fields[6] = len(governor_config)
     transformed, summary = packer.transform(packer.encode_cpio(expanded))
     after = contents(packer, transformed)
     generated = {"ramdisk-files.txt", "ramdisk-files.sha256sum"}
     expected = {name: value for name, value in before.items() if name not in generated}
     if overlay is not None:
         expected[AUDIO_PATH] = dict(expected[AUDIO_PATH], sha256=overlay["after_sha256"])
+    if governor_overlay is not None:
+        expected[GOVERNOR_PATH] = dict(expected[GOVERNOR_PATH], sha256=governor_overlay["after_sha256"])
     actual = {name: value for name, value in after.items() if name not in generated}
     if expected != actual:
         changed = sorted(name for name in set(expected) | set(actual) if expected.get(name) != actual.get(name))
         raise ValueError("Repacking changed runtime file bytes or metadata: " + ", ".join(changed[:12]))
     fragment = subprocess.run([lz4, "-l", "-12", "--favor-decSpeed", "-c"], input=transformed,
                               capture_output=True, check=True).stdout
-    if overlay is None and len(fragment) >= len(old_fragment):
+    if overlay is None and governor_overlay is None and len(fragment) >= len(old_fragment):
         raise ValueError("The repacked recovery fragment did not get smaller")
-    report = {"native_runtime_files_and_metadata_unchanged": overlay is None, "verified_files": len(actual),
+    report = {"native_runtime_files_and_metadata_unchanged": overlay is None and governor_overlay is None, "verified_files": len(actual),
                       "original_recovery_fragment_bytes": len(old_fragment), "recovery_fragment_bytes": len(fragment),
                       "bytes_saved": len(old_fragment) - len(fragment),
                       "recovery_cpio_sha256": digest(transformed), "runtime_compression": summary,
                       "compiled_native_binaries_rebuilt": False}
     if overlay is not None:
         report["runtime_configuration_overlay"] = overlay
-        report["unchanged_native_runtime_files"] = len(actual) - 1
+    if governor_overlay is not None:
+        report["cpu_governor_overlay"] = governor_overlay
+    report["unchanged_native_runtime_files"] = len(actual) - int(overlay is not None) - int(governor_overlay is not None)
     return fragment, report
 
 
@@ -113,6 +130,8 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--audio-runtime-config", type=Path)
     parser.add_argument("--audio-config-manifest", type=Path)
+    parser.add_argument("--walt-init-config", type=Path)
+    parser.add_argument("--walt-config-manifest", type=Path)
     args = parser.parse_args()
     if any(path.exists() for path in (args.output_image, args.output_fragment, args.report)):
         raise ValueError("Refusing to overwrite an existing recovery delivery")
@@ -126,7 +145,11 @@ def main():
         raise ValueError("Audio assembly needs both the configuration and its provenance manifest")
     config = args.audio_runtime_config.read_bytes() if args.audio_runtime_config else None
     manifest = json.loads(args.audio_config_manifest.read_text()) if args.audio_config_manifest else None
-    fragment, runtime_report = repack(args.native_image.read_bytes(), packer, args.lz4, config, manifest)
+    if bool(args.walt_init_config) != bool(args.walt_config_manifest):
+        raise ValueError("Governor assembly needs both the configuration and its provenance manifest")
+    governor = args.walt_init_config.read_bytes() if args.walt_init_config else None
+    governor_manifest = json.loads(args.walt_config_manifest.read_text()) if args.walt_config_manifest else None
+    fragment, runtime_report = repack(args.native_image.read_bytes(), packer, args.lz4, config, manifest, governor, governor_manifest)
     output, report = art_vendor_boot.pack(args.components, fragment)
     report["runtime_repacking"] = runtime_report
     for path, data in ((args.output_image, output), (args.output_fragment, fragment)):

@@ -10,6 +10,7 @@ import time
 import zipfile
 
 from art_audio_runtime_config import validate as validate_audio_config
+from art_cpu_governor_config import validate as validate_governor_config
 
 
 def api(path):
@@ -62,6 +63,7 @@ def main():
     parser.add_argument("source")
     parser.add_argument("directory", type=Path)
     parser.add_argument("--audio-runtime-config", action="store_true")
+    parser.add_argument("--walt-governor", action="store_true")
     options = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", options.source):
         raise ValueError("An exact native source commit is required")
@@ -106,6 +108,13 @@ def main():
         overlay.update(native_source_commit=options.source, configuration_source_commit=os.environ["GITHUB_SHA"])
         report["runtime_configuration_overlay"] = overlay
         (options.directory / "AUDIO_RUNTIME_CONFIG.json").write_text(json.dumps(overlay, indent=2) + "\n")
+    if options.walt_governor:
+        path = "recovery/root/init.recovery.qcom.rc"
+        before = subprocess.check_output(["git", "show", options.source + ":" + path])
+        overlay = validate_governor_config(before, Path(path).read_bytes())
+        overlay.update(native_source_commit=options.source, configuration_source_commit=os.environ["GITHUB_SHA"])
+        report["cpu_governor_overlay"] = overlay
+        (options.directory / "CPU_GOVERNOR_CONFIG.json").write_text(json.dumps(overlay, indent=2) + "\n")
     (options.directory / "BUILD_CHAIN.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
