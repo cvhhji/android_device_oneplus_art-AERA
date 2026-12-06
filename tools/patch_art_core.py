@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
+from repack_art_browser_gpu import integrate as integrate_browser_gpu
 
 
 def replace(path, old, new):
@@ -34,6 +35,7 @@ def main():
             '    files = prepare_bootstrap(entries)')
     if sys.argv[2:] == ["--runtime-only"]:
         return
+    integrate_browser_gpu(android)
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",

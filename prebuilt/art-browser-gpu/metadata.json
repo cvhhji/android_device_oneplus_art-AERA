@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "repository": "lfdevs/mesa-for-android-container",
+  "mesa_commit": "406c855703729224ee9eb2cbe9334f687167f99d",
+  "chip_id": "0x44051431",
+  "github_repository": "cvhhji/android_device_oneplus_art-AERA",
+  "github_run": 47623194508,
+  "github_source_commit": "8fb967c36e0d2f126e5818e29f7117302e8403f9",
+  "github_artifact_digest": "sha256:8be269e16f67db6c1d413addebf038ed7f0ff2a00f477d064141d272208b1b74",
+  "build_container": "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+  "library_sha256": "f47da3ad89dd99501dbbc21608003164bed0e5e6a908d93c5a835158c9755ded",
+  "library_size": 10038952,
+  "compressed_sha256": "4832a99adf2c534b0caf731a7a975009c2927747925e27c324c5b436d51e8a8a",
+  "compressed_size": 2254552,
+  "runtime_expanded_sha256": "edb02ec657cba93e8b8b022385d09e3ebec9ae653624412589fbc4025745d27f",
+  "runtime_expanded_size": 207035549,
+  "needed": [
+    "libz.so.1",
+    "libexpat.so.1",
+    "libc.musl-aarch64.so.1"
+  ],
+  "repeat_workaround": "category 4 disabled for the low 32-bit chip ID 0x44051431",
+  "reference": "https://github.com/Droid-Deck/Drivers/pull/8"
+}
