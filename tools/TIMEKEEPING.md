@@ -22,3 +22,10 @@ OTA catalog `build_time` must equal the installed image's
 installer ZIP. Using the later packaging time advertises the same build
 again after installation; the clock shown in the status bar is unrelated
 to that version comparison.
+
+On art, the readable offset is `/mnt/vendor/persist/time/ats_2`. The early
+crypto preparation applies that offset before showing the password page.
+Restarting only recovery leaves that mount and the kernel clock alive. The
+core must preserve an already valid UTC clock instead of resetting it to the
+image build timestamp after its one-time clock correction has completed.
+The build timestamp remains a fallback only when the clock predates 2020.

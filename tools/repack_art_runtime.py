@@ -12,6 +12,7 @@ import tarfile
 import art_vendor_boot
 from art_audio_runtime_config import PATH as AUDIO_PATH, validate as validate_audio_config
 from art_cpu_governor_config import PATH as GOVERNOR_PATH, validate as validate_governor_config
+from art_backup_flags_config import PATHS as BACKUP_PATHS, validate as validate_backup_flags
 
 
 def digest(data):
@@ -37,7 +38,7 @@ def contents(packer, raw):
     return records
 
 
-def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_config=None, governor_manifest=None):
+def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_config=None, governor_manifest=None, backup_config=None, backup_manifest=None):
     parsed = art_vendor_boot.parse(image)
     fragments = [entry for entry in parsed["fragments"] if entry["type"] == 2 and entry["name"] == "recovery"]
     if len(fragments) != 1:
@@ -90,6 +91,22 @@ def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_
         governor_overlay = governor_manifest
         entry.data = governor_config
         entry.fields[6] = len(governor_config)
+    backup_overlay = None
+    if backup_config is not None:
+        aliases = [entry for entry in expanded if entry.name == "etc"]
+        if len(aliases) != 1 or not stat.S_ISLNK(aliases[0].fields[1]) or aliases[0].data != b"/system/etc":
+            raise ValueError("The native /etc directory no longer aliases /system/etc")
+        for path in BACKUP_PATHS:
+            candidates = [entry for entry in expanded if entry.name == path]
+            if len(candidates) != 1 or not stat.S_ISREG(candidates[0].fields[1]):
+                raise ValueError("The native checkpoint lacks its backup flags file: " + path)
+            entry = candidates[0]
+            checked = validate_backup_flags(entry.data, backup_config)
+            if backup_manifest is None or any(backup_manifest.get(key) != value for key, value in checked.items()):
+                raise ValueError("The backup flags differ from the pinned assembly manifest")
+            entry.data = backup_config
+            entry.fields[6] = len(backup_config)
+        backup_overlay = backup_manifest
     transformed, summary = packer.transform(packer.encode_cpio(expanded))
     after = contents(packer, transformed)
     generated = {"ramdisk-files.txt", "ramdisk-files.sha256sum"}
@@ -98,15 +115,19 @@ def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_
         expected[AUDIO_PATH] = dict(expected[AUDIO_PATH], sha256=overlay["after_sha256"])
     if governor_overlay is not None:
         expected[GOVERNOR_PATH] = dict(expected[GOVERNOR_PATH], sha256=governor_overlay["after_sha256"])
+    if backup_overlay is not None:
+        for path in BACKUP_PATHS:
+            expected[path] = dict(expected[path], sha256=backup_overlay["after_sha256"])
     actual = {name: value for name, value in after.items() if name not in generated}
     if expected != actual:
         changed = sorted(name for name in set(expected) | set(actual) if expected.get(name) != actual.get(name))
         raise ValueError("Repacking changed runtime file bytes or metadata: " + ", ".join(changed[:12]))
     fragment = subprocess.run([lz4, "-l", "-12", "--favor-decSpeed", "-c"], input=transformed,
                               capture_output=True, check=True).stdout
-    if overlay is None and governor_overlay is None and len(fragment) >= len(old_fragment):
+    unchanged = overlay is None and governor_overlay is None and backup_overlay is None
+    if unchanged and len(fragment) >= len(old_fragment):
         raise ValueError("The repacked recovery fragment did not get smaller")
-    report = {"native_runtime_files_and_metadata_unchanged": overlay is None and governor_overlay is None, "verified_files": len(actual),
+    report = {"native_runtime_files_and_metadata_unchanged": unchanged, "verified_files": len(actual),
                       "original_recovery_fragment_bytes": len(old_fragment), "recovery_fragment_bytes": len(fragment),
                       "bytes_saved": len(old_fragment) - len(fragment),
                       "recovery_cpio_sha256": digest(transformed), "runtime_compression": summary,
@@ -115,7 +136,9 @@ def repack(image, packer, lz4, audio_config=None, audio_manifest=None, governor_
         report["runtime_configuration_overlay"] = overlay
     if governor_overlay is not None:
         report["cpu_governor_overlay"] = governor_overlay
-    report["unchanged_native_runtime_files"] = len(actual) - int(overlay is not None) - int(governor_overlay is not None)
+    if backup_overlay is not None:
+        report["backup_flags_overlay"] = backup_overlay
+    report["unchanged_native_runtime_files"] = len(actual) - int(overlay is not None) - int(governor_overlay is not None) - len(BACKUP_PATHS) * int(backup_overlay is not None)
     return fragment, report
 
 
@@ -132,6 +155,8 @@ def main():
     parser.add_argument("--audio-config-manifest", type=Path)
     parser.add_argument("--walt-init-config", type=Path)
     parser.add_argument("--walt-config-manifest", type=Path)
+    parser.add_argument("--backup-flags-config", type=Path)
+    parser.add_argument("--backup-flags-manifest", type=Path)
     args = parser.parse_args()
     if any(path.exists() for path in (args.output_image, args.output_fragment, args.report)):
         raise ValueError("Refusing to overwrite an existing recovery delivery")
@@ -149,7 +174,11 @@ def main():
         raise ValueError("Governor assembly needs both the configuration and its provenance manifest")
     governor = args.walt_init_config.read_bytes() if args.walt_init_config else None
     governor_manifest = json.loads(args.walt_config_manifest.read_text()) if args.walt_config_manifest else None
-    fragment, runtime_report = repack(args.native_image.read_bytes(), packer, args.lz4, config, manifest, governor, governor_manifest)
+    if bool(args.backup_flags_config) != bool(args.backup_flags_manifest):
+        raise ValueError("Backup assembly needs both the configuration and its provenance manifest")
+    backup = args.backup_flags_config.read_bytes() if args.backup_flags_config else None
+    backup_manifest = json.loads(args.backup_flags_manifest.read_text()) if args.backup_flags_manifest else None
+    fragment, runtime_report = repack(args.native_image.read_bytes(), packer, args.lz4, config, manifest, governor, governor_manifest, backup, backup_manifest)
     output, report = art_vendor_boot.pack(args.components, fragment)
     report["runtime_repacking"] = runtime_report
     for path, data in ((args.output_image, output), (args.output_fragment, fragment)):

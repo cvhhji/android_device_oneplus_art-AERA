@@ -19,6 +19,10 @@ on:
         description: Include only the three device-validated walt governor defaults
         type: boolean
         default: false
+      include_backup_flags:
+        description: Include the device-validated explicit backup partition fields
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +42,7 @@ jobs:
       NATIVE_SOURCE: ${{ inputs.native_source }}
       INCLUDE_AUDIO_CONFIG: ${{ inputs.include_validated_audio_config }}
       INCLUDE_WALT_GOVERNOR: ${{ inputs.include_walt_governor }}
+      INCLUDE_BACKUP_FLAGS: ${{ inputs.include_backup_flags }}
       GITEE_REPOSITORY: zaomi/android_device_oneplus_art-AERA
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +73,7 @@ jobs:
           audio_options=()
           if [ "$INCLUDE_AUDIO_CONFIG" = true ]; then audio_options+=(--audio-runtime-config); fi
           if [ "$INCLUDE_WALT_GOVERNOR" = true ]; then audio_options+=(--walt-governor); fi
+          if [ "$INCLUDE_BACKUP_FLAGS" = true ]; then audio_options+=(--backup-flags); fi
           python3 -B tools/prepare_art_native_assembly.py "$NATIVE_RUN" "$NATIVE_SOURCE" "$RUNNER_TEMP/native-assembly" "${audio_options[@]}"
           python3 -B tools/patch_art_core.py "$GITHUB_WORKSPACE/packaging" --runtime-only
       - name: Repack the recovery CPIO and preserve the stock vendor boot components
@@ -81,6 +87,9 @@ jobs:
           fi
           if [ "$INCLUDE_WALT_GOVERNOR" = true ]; then
             audio_options+=(--walt-init-config "$GITHUB_WORKSPACE/recovery/root/init.recovery.qcom.rc" --walt-config-manifest "$RUNNER_TEMP/native-assembly/CPU_GOVERNOR_CONFIG.json")
+          fi
+          if [ "$INCLUDE_BACKUP_FLAGS" = true ]; then
+            audio_options+=(--backup-flags-config "$GITHUB_WORKSPACE/recovery/root/system/etc/twrp.flags" --backup-flags-manifest "$RUNNER_TEMP/native-assembly/BACKUP_FLAGS_CONFIG.json")
           fi
           python3 -B tools/repack_art_runtime.py \
             --native-image "$RUNNER_TEMP/native-assembly/native/vendor_boot.img" \

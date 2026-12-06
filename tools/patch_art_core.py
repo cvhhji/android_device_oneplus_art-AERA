@@ -3,6 +3,7 @@ import sys
 from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
 from patch_art_browser_gpu import prepare as prepare_browser_gpu
+from patch_art_draw_bounds import patch as patch_draw_bounds
 
 
 def replace(path, old, new):
@@ -52,6 +53,7 @@ def main():
     if sys.argv[2:] == ["--runtime-only"]:
         return
     prepare_browser_gpu(android)
+    patch_draw_bounds(android)
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",
@@ -99,6 +101,9 @@ def main():
             '\t\t}\n'
             '\t\tTWFunc::Fixup_Time_On_Boot("/mnt/vendor/persist/time/");\n'
             '\t\tSet_Crypto_State();')
+    replace(root / "twrp.cpp",
+            '  \tTWFunc::Reset_Clock();\n',
+            '  \tif (time(nullptr) < 1577836800) TWFunc::Reset_Clock();\n')
     replace(root / "twrp.cpp",
             '  \tTWFunc::OrangeFox_Startup();\n',
             '  \tTWFunc::OrangeFox_Startup();\n'

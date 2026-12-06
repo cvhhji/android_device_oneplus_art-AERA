@@ -10,6 +10,7 @@
   <extend-project name="android_bootable_recovery" path="bootable/recovery" revision="1cabc50919d2587ba986f679f946f52963130fc1" upstream="aera-16.0" />
   <extend-project name="android_vendor_recovery" path="vendor/recovery" revision="0a060cf8c9d07961f3c468adb913b2997e7a390a" upstream="aera-16.0" />
   <extend-project name="android_bionic" path="bionic" revision="33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82" upstream="aera-16.0" />
+  <extend-project name="android_external_lvgl" path="external/lvgl" revision="626794146201c14eb70e030ae188fcaa6c7d376f" upstream="aera-16.0" />
   <extend-project name="android_external_libfuse" path="external/libfuse" revision="d367922df665acde347e3824d22cbde2aedf4139" upstream="aera-16.0" />
   <extend-project name="android_external_aera_qrtr" path="external/aera_qrtr" revision="ab243b82023ad2b8d5d12e22a6492da01167bca3" upstream="aera-16.0" />
   <extend-project name="android_external_aera_rmtfs" path="external/aera_rmtfs" revision="e94ab29abeb8d4a944938f269a77cf5bcda7f79f" upstream="aera-16.0" />
