@@ -12,5 +12,5 @@ cc_binary {
     rtti: false,
     cppflags: ["-fexceptions"],
     cflags: ["-Wall", "-Wextra", "-Werror"],
-    static_libs: ["libjsoncpp", "libcrypto"],
+    static_libs: ["libjsoncpp", "libcrypto_static"],
 }

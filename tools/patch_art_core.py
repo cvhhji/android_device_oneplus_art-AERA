@@ -36,6 +36,10 @@ def main():
         return
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
+    replace(android / "external/boringssl/Android.bp",
+            '    name: "libcrypto_static",\n    visibility: [',
+            '    name: "libcrypto_static",\n    recovery_available: true,\n    visibility: [\n'
+            '        "//device/oneplus/art/vendor_boot_update",')
     for service, arguments in (("keystore2", " /tmp/misc/keystore"), ("se_omapi", "")):
         command = f"service {service} /system/bin/{service}{arguments}\n"
         replace(root / f"etc/init/{service}.rc",
