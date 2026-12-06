@@ -30,6 +30,7 @@ jobs:
       AERA_PLUGIN_GITEE_REPOSITORY: zaomi/android_device_oneplus_infiniti-AERA
       CCACHE_EXEC: /usr/bin/ccache
       USE_CCACHE: "1"
+      GOGC: "50"
 
     steps:
       - name: Check out art device tree
@@ -215,7 +216,7 @@ jobs:
           source build/envsetup.sh
           lunch twrp_art-bp2a-eng
 
-          m -j2 adbd curl bootctl vendorbootimage &
+          m -j1 adbd curl bootctl vendorbootimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
