@@ -4,6 +4,7 @@ from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
 from patch_art_browser_gpu import prepare as prepare_browser_gpu
 from patch_art_draw_bounds import patch as patch_draw_bounds
+from patch_art_interaction_boost import patch as patch_interaction_boost
 
 
 def replace(path, old, new):
@@ -54,6 +55,7 @@ def main():
         return
     prepare_browser_gpu(android)
     patch_draw_bounds(android)
+    patch_interaction_boost(android)
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",
@@ -104,6 +106,9 @@ def main():
     replace(root / "twrp.cpp",
             '  \tTWFunc::Reset_Clock();\n',
             '  \tif (time(nullptr) < 1577836800) TWFunc::Reset_Clock();\n')
+    replace(root / "twrp-functions.cpp",
+            'std::vector<string> governors = {"schedutil", "interactive", "ondemand", "conservative"};',
+            'std::vector<string> governors = {"walt", "schedutil", "interactive", "ondemand", "conservative"};')
     replace(root / "twrp.cpp",
             '  \tTWFunc::OrangeFox_Startup();\n',
             '  \tTWFunc::OrangeFox_Startup();\n'

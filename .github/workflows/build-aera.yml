@@ -57,6 +57,11 @@ jobs:
             python3-cryptography python3-requests python-is-python3 rsync schedtool squashfs-tools \
             unzip xsltproc zip zlib1g-dev
 
+      - name: Verify CPU boost defaults survive UI restarts
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/art_interaction_baseline.cpp -o "$RUNNER_TEMP/art-interaction-baseline-test"
+          "$RUNNER_TEMP/art-interaction-baseline-test"
+
       - name: Build the pinned packaging XZ encoder
         run: bash tools/prepare_art_xz.sh
 
