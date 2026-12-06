@@ -23,6 +23,8 @@ AERA 的构建平台仍为上游 Android 16 分支。17.0 是产物名称，设�
 
 推送本分支会触发 GitHub Actions 的 Build AERA Recovery art。流程同步精确 revision 的 AERA 核心和依赖，编译 AERA，生成 vendor_boot 镜像及签名安装 ZIP，并保存摘要和核验报告。先核验 Actions artifact，再发布 Release 和镜像更新通道。
 
+运行包使用早期解压器支持的 64 MiB LZMA2 字典，GPU 库、Root 提供者和静态资源随其他运行文件压缩。init、ADB、shell、ueventd、静态 BusyBox 及其早期依赖直接保留；在 init 阶段启动的日志和 Binder 服务在 early-init 解压后可用。原生编译完成而最终封装失败时，独立封装流程可复用精确编译产物，逐文件验证内容、权限、归属及时间戳不变，再重新签名交付。
+
 GitHub 主仓库为 cvhhji/android_device_oneplus_art-AERA，Gitee 镜像为 zaomi/android_device_oneplus_art-AERA。稳定与夜间目录分别为 aera-recovery-assets 分支的 catalog.json、catalog-nightly.json。原生更新下载 recovery.cpio 和 recovery.cpio.sig，Gitee 分片在下载后自动重组，GitHub Release 提供完整载荷和备用地址。下载保留 TLS、机型匹配、签名和 SHA-256 校验。共享签名插件继续使用现有 infiniti 插件源。
 
 更新目录优先读取 GitHub 的独立 aera-recovery-assets 分支，Gitee 同名目录作为备用。GitHub 通道使用已发布 Release 的完整 CPIO 和签名，Gitee 直传尚未完成时也能正常使用。没有已验收发布版本时，目录明确保持空机型列表；新版本通过验收并发布资产后，使用 tools/publish_update_catalog.py 普通快进更新目录。

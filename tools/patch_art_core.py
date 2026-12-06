@@ -21,6 +21,19 @@ def main():
             '"aera-device-runtime/", "vendor/aera-stock-lib64/",',
             '"aera-device-runtime/", "vendor/art-abi/", "sbin/", "vendor/aera-stock-lib64/",')
     replace(root / "runtime_compression/pack_ramdisk.py",
+            '"system/etc/terminfo/",',
+            '"system/etc/terminfo/", "system/etc/aera-browser-gpu/", "system/etc/aera/",')
+    replace(root / "runtime_compression/pack_ramdisk.py",
+            '"system/bin/sh", "system/bin/adbd", "system/bin/logd",',
+            '"system/bin/sh", "system/bin/adbd",')
+    replace(root / "runtime_compression/pack_ramdisk.py",
+            '"system/bin/ueventd", "system/bin/servicemanager",\n'
+            '              "system/bin/hwservicemanager", "system/bin/vndservicemanager"}',
+            '"system/bin/ueventd"}')
+    replace(root / "runtime_compression/pack_ramdisk.py",
+            '[str(xz), "-9", "--threads=1", "--check=crc64", "-c"]',
+            '[str(xz), "--threads=1", "--check=crc64", "--lzma2=preset=9e,lc=2,lp=2,dict=64MiB", "-c"]')
+    replace(root / "runtime_compression/pack_ramdisk.py",
             'if name.endswith(".so"):\n            by_basename.setdefault',
             'if name.endswith(".so") and not name.startswith("vendor/art-abi/"):\n            by_basename.setdefault')
     replace(root / "runtime_compression/pack_ramdisk.py",
