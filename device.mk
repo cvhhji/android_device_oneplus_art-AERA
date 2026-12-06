@@ -43,5 +43,9 @@ PRODUCT_SOONG_NAMESPACES += $(LOCAL_PATH)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/network/cacert.pem:recovery/root/system/etc/security/aera-cacert.pem
 
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/art-browser-gpu/turnip.bin:recovery/root/system/etc/aera-browser-gpu/turnip.bin \
+    $(LOCAL_PATH)/prebuilt/art-browser-gpu/MESA_LICENSE.rst:recovery/root/system/etc/aera-browser-gpu/LICENSE
+
 
 $(call inherit-product, $(LOCAL_PATH)/aera_art.mk)

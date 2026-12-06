@@ -12,8 +12,6 @@
   "library_size": 10038952,
   "compressed_sha256": "4832a99adf2c534b0caf731a7a975009c2927747925e27c324c5b436d51e8a8a",
   "compressed_size": 2254552,
-  "runtime_expanded_sha256": "edb02ec657cba93e8b8b022385d09e3ebec9ae653624412589fbc4025745d27f",
-  "runtime_expanded_size": 207035549,
   "needed": [
     "libz.so.1",
     "libexpat.so.1",

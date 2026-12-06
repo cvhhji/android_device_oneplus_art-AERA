@@ -1,0 +1,26 @@
+name: Check art browser GPU integration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the image-owned GPU file guard with sanitizers
+        run: |
+          set -euo pipefail
+          mkdir gpu-integration-check
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_browser_gpu_verify.cpp -lcrypto -o "$RUNNER_TEMP/gpu-file-check"
+          sudo "$RUNNER_TEMP/gpu-file-check" | tee gpu-integration-check/file-guard.log
+          printf '%s\n' "$GITHUB_SHA" >gpu-integration-check/SOURCE_COMMIT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AERA-art-browser-gpu-integration-${{ github.sha }}
+          path: gpu-integration-check/
+          retention-days: 14

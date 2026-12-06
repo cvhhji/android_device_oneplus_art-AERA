@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
-from repack_art_browser_gpu import integrate as integrate_browser_gpu
+from patch_art_browser_gpu import prepare as prepare_browser_gpu
 
 
 def replace(path, old, new):
@@ -35,13 +35,14 @@ def main():
             '    files = prepare_bootstrap(entries)')
     if sys.argv[2:] == ["--runtime-only"]:
         return
-    integrate_browser_gpu(android)
+    prepare_browser_gpu(android)
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",
             '    name: "libcrypto_static",\n    visibility: [',
             '    name: "libcrypto_static",\n    recovery_available: true,\n    visibility: [\n'
-            '        "//device/oneplus/art/vendor_boot_update",')
+            '        "//device/oneplus/art/vendor_boot_update",\n'
+            '        "//bootable/recovery/aeraui",')
     for service, arguments in (("keystore2", " /tmp/misc/keystore"), ("se_omapi", "")):
         command = f"service {service} /system/bin/{service}{arguments}\n"
         replace(root / f"etc/init/{service}.rc",
