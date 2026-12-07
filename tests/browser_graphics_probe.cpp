@@ -45,7 +45,8 @@ int main(int argc, char** argv) {
         const std::string mode = argc == 3 ? argv[2] : "normal";
         Need(mode == "normal" || mode == "fragment-size" || mode == "vertex-size" || mode == "texel-fetch" ||
              mode == "interpolated-highp" || mode == "fragment-coordinate" || mode == "uv-only" ||
-             mode == "explicit-lod" || mode == "explicit-lod-lowp", "Unknown graphics diagnostic mode");
+             mode == "explicit-lod" || mode == "explicit-lod-lowp" || mode == "generated-uv" ||
+             mode == "vertex-id" || mode == "separate-stream" || mode == "padded-stream", "Unknown graphics diagnostic mode");
         auto get_display = reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
         Need(get_display, "No EGL platform display entry");
         EGLDisplay display = get_display(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr);
@@ -78,6 +79,10 @@ int main(int argc, char** argv) {
         Need(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Incomplete diagnostic framebuffer");
         const char* vertex = "#version 300 es\nprecision highp float;layout(location=0) in vec2 position;layout(location=1) in vec2 texcoord;out highp vec2 uv;uniform mat4 transform;void main(){gl_Position=transform*vec4(position,0.0,1.0);uv=texcoord;}";
         const char* fragment = "#version 300 es\nprecision highp float;in highp vec2 uv;uniform sampler2D image;out vec4 color;void main(){color=texture(image,uv);}";
+        if (mode == "generated-uv")
+            vertex = "#version 300 es\nprecision highp float;layout(location=0) in vec2 position;out highp vec2 uv;uniform mat4 transform;void main(){gl_Position=transform*vec4(position,0.0,1.0);uv=position*0.5+0.5;}";
+        if (mode == "vertex-id")
+            vertex = "#version 300 es\nprecision highp float;out highp vec2 uv;uniform mat4 transform;void main(){vec2 points[4]=vec2[4](vec2(-1,-1),vec2(1,-1),vec2(1,1),vec2(-1,1));vec2 position=points[gl_VertexID];gl_Position=transform*vec4(position,0.0,1.0);uv=position*0.5+0.5;}";
         if (mode == "fragment-size")
             fragment = "#version 300 es\nprecision highp float;precision highp int;uniform highp sampler2D image;out vec4 color;void main(){vec2 size=vec2(textureSize(image,0));color=texture(image,gl_FragCoord.xy/size);}";
         if (mode == "vertex-size")
@@ -112,18 +117,30 @@ int main(int argc, char** argv) {
         glUniform1i(glGetUniformLocation(program, "image"), 0);
         const GLfloat vertices[] = {-1,-1,0,0, 1,-1,1,0, 1,1,1,1, -1,1,0,1};
         const GLuint indices[] = {0,1,2, 0,2,3};
-        GLuint array = 0, buffers[2]{};
+        GLuint array = 0, buffers[3]{};
         glGenVertexArrays(1, &array);
         glBindVertexArray(array);
-        glGenBuffers(2, buffers);
+        glGenBuffers(3, buffers);
         glBindBuffer(GL_ARRAY_BUFFER, buffers[0]);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        if (mode == "padded-stream") {
+            std::vector<GLfloat> padded(vertices, vertices + 16);
+            padded.resize(32, 0);
+            glBufferData(GL_ARRAY_BUFFER, padded.size() * sizeof(GLfloat), padded.data(), GL_STATIC_DRAW);
+        } else {
+            glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        }
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers[1]);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
         glEnableVertexAttribArray(0);
         glEnableVertexAttribArray(1);
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), nullptr);
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), reinterpret_cast<void*>(2 * sizeof(GLfloat)));
+        if (mode == "separate-stream") {
+            const GLfloat coordinates[] = {0,0, 1,0, 1,1, 0,1};
+            glBindBuffer(GL_ARRAY_BUFFER, buffers[2]);
+            glBufferData(GL_ARRAY_BUFFER, sizeof(coordinates), coordinates, GL_STATIC_DRAW);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(GLfloat), nullptr);
+        }
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, input);
         glViewport(0, 0, width, height);
@@ -145,7 +162,7 @@ int main(int argc, char** argv) {
         image << "P6\n" << width << " " << height << "\n255\n";
         for (size_t index = 0; index < pixels.size(); index += 4) image.write(reinterpret_cast<const char*>(pixels.data() + index), 3);
         Need(bool(image), "Diagnostic image write failed");
-        glDeleteBuffers(2, buffers);
+        glDeleteBuffers(3, buffers);
         glDeleteVertexArrays(1, &array);
         glDeleteProgram(program);
         glDeleteShader(vs);
