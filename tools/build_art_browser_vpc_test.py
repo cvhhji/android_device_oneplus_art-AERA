@@ -68,6 +68,10 @@ cc = toolchain / "aarch64-linux-android35-clang"
 cxx = toolchain / "aarch64-linux-android35-clang++"
 crypto = work / "boringssl"
 crypto_build = work / "boringssl-build"
+crypto_cmake = crypto / "CMakeLists.txt"
+crypto_cmake_source = crypto_cmake.read_text()
+assert crypto_cmake_source.count("set(CMAKE_CXX_STANDARD 14)") == 1
+crypto_cmake.write_text(crypto_cmake_source.replace("set(CMAKE_CXX_STANDARD 14)", "set(CMAKE_CXX_STANDARD 17)", 1))
 run(["cmake", "-S", crypto, "-B", crypto_build, "-GNinja", "-DCMAKE_BUILD_TYPE=Release",
      "-DCMAKE_TOOLCHAIN_FILE=" + str(ndk / "build/cmake/android.toolchain.cmake"),
      "-DANDROID_ABI=arm64-v8a", "-DANDROID_PLATFORM=android-35", "-DBUILD_SHARED_LIBS=OFF", "-DBUILD_TESTING=OFF"])
@@ -115,6 +119,7 @@ report = {"source_commit": os.environ["GITHUB_SHA"], "recovery_commit": recovery
     "library_guard_preserved": True, "signed_runtime_modified": False, "full_recovery_build": False,
     "added_environment": addition.strip(), "ndk_revision": (ndk / "source.properties").read_text(),
     "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
+report["boringssl_build_standard"] = "C++17, matching the pinned headers"
 (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
 (out / "SOURCE_COMMIT").write_text(os.environ["GITHUB_SHA"] + "\n")
 (out / "SHA256SUMS").write_text(report["binary_sha256"] + "  aera-browser-jail\n")
