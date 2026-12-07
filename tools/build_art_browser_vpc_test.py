@@ -108,7 +108,7 @@ for source in sources:
 binary = out / "aera-browser-jail"
 run([cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-static", "-static-libstdc++",
      "-I" + str(mini), "-I" + str(crypto / "src/include"), browser / "jail_main.cpp", *objects,
-     crypto_build / "libcrypto.a", "-llog", "-o", binary])
+     crypto_build / "libcrypto.a", "-o", binary])
 run([toolchain / "llvm-strip", "--strip-unneeded", binary])
 with (out / "elf.txt").open("w") as output:
     run([toolchain / "llvm-readelf", "-h", "-l", "-d", binary], output=output)
