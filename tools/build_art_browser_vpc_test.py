@@ -54,6 +54,7 @@ dependencies = {
     "minijail": ("https://android.googlesource.com/platform/external/minijail", "c6fe710936b84753b99e6d0e9ea634109272f307"),
     "libcap": ("https://android.googlesource.com/platform/external/libcap", "07f005558ad4ba9a3c1271a5458e09878e6d81a7"),
     "boringssl": ("https://android.googlesource.com/platform/external/boringssl", "ecc1358826150d6a1851c517c325b0e6c0e1b8be"),
+    "bionic": ("https://github.com/AERA-Recovery/android_bionic.git", "33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82"),
 }
 for name, (url, revision) in dependencies.items():
     target = work / name
@@ -80,12 +81,8 @@ cap = work / "libcap"
 mini = work / "minijail"
 generated = work / "generated"
 generated.mkdir()
-securebits_url = ("https://raw.githubusercontent.com/AERA-Recovery/android_bionic/"
-    "33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82/libc/kernel/uapi/linux/securebits.h")
-with urllib.request.urlopen(securebits_url, timeout=30) as response:
-    securebits_header = response.read()
-(generated / "linux").mkdir()
-(generated / "linux/securebits.h").write_bytes(securebits_header)
+kernel = work / "bionic/libc/kernel"
+kernel_includes = ["-I" + str(kernel / "uapi"), "-I" + str(kernel / "uapi/asm-arm64"), "-I" + str(kernel / "android/uapi")]
 with (generated / "cap_names.list.h").open("w") as output:
     run(["awk", "-f", cap / "generate_cap_names_list.awk", cap / "libcap/include/uapi/linux/capability.h"], output=output)
 run(["cc", "-I" + str(generated), cap / "libcap/_makenames.c", "-o", generated / "makenames"])
@@ -94,12 +91,12 @@ with (generated / "cap_names.h").open("w") as output:
 for item in ("syscalls", "constants"):
     preprocessed = generated / (item + ".i")
     with preprocessed.open("w") as output:
-        run([cc, "-I" + str(generated), "-dD", "-E", mini / ("gen_" + item + ".c")], output=output)
+        run([cc, *kernel_includes, "-dD", "-E", mini / ("gen_" + item + ".c")], output=output)
     run(["sh", mini / ("gen_" + item + ".sh"), preprocessed, generated / ("lib" + item + ".c")])
 objects = []
 flags = ["-O2", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64", "-DALLOW_DEBUG_LOGGING", "-DALLOW_DUPLICATE_SYSCALLS",
          '-DDEFAULT_PIVOT_ROOT="/var/empty"', '-DBINDMOUNT_ALLOWED_PREFIXES=""',
-         "-I" + str(mini), "-I" + str(cap / "libcap/include"), "-I" + str(generated)]
+         "-I" + str(mini), "-I" + str(cap / "libcap/include"), "-I" + str(generated), *kernel_includes]
 sources = [mini / name for name in ("bpf.c", "landlock_util.c", "libminijail.c", "signal_handler.c", "syscall_filter.c",
     "syscall_wrapper.c", "system.c", "util.c")]
 sources += [cap / "libcap" / name for name in ("cap_alloc.c", "cap_extint.c", "cap_file.c", "cap_flag.c", "cap_proc.c", "cap_text.c")]
@@ -126,7 +123,7 @@ report = {"source_commit": os.environ["GITHUB_SHA"], "recovery_commit": recovery
     "added_environment": addition.strip(), "ndk_revision": (ndk / "source.properties").read_text(),
     "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
 report["boringssl_build_standard"] = "C++17, matching the pinned headers"
-report["securebits_header"] = {"url": securebits_url, "sha256": hashlib.sha256(securebits_header).hexdigest()}
+report["kernel_uapi_revision"] = dependencies["bionic"][1]
 (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
 (out / "SOURCE_COMMIT").write_text(os.environ["GITHUB_SHA"] + "\n")
 (out / "SHA256SUMS").write_text(report["binary_sha256"] + "  aera-browser-jail\n")
