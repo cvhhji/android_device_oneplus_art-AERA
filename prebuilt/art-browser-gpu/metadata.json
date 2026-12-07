@@ -26,10 +26,28 @@
     "height": 2100,
     "compared_pixels": 2268000,
     "mismatched_pixels": 0,
-    "default_driver_configuration": true
+    "default_driver_configuration": true,
+    "boot_id": "1def736a-7f45-496d-9fb2-4c7e0ccb238b",
+    "scope": "historical offscreen probe; current browser requires the environment below"
   },
   "compute_validation": {
     "four_component_sfu_cases": 8,
     "passed": true
+  },
+  "browser_environment": {
+    "FD_DEV_FEATURES": "sysmem_vpc_pos_buf_size=65536:sysmem_vpc_bv_pos_buf_size=32768"
+  },
+  "browser_runtime_validation": {
+    "boot_id": "56469a54-dc50-455e-87e3-f623bd3edae4",
+    "native_source_commit": "947dfdc5a496f365563fb3edf5c10ebcba904af0",
+    "temporary_launcher_run": 47756193668,
+    "temporary_launcher_source": "4bb6511f2f18e28fda561b47b60f04b23dd49080",
+    "signed_runtime_sha256": "4e3941bd2bcbcc53e4d1bdc7641e7d7c7b16b848b8ba21bb934119118b37f197",
+    "driver_sha256": "9bdbca2abcc3190240b6ea58366ba50d4d16e1429e744809881e908193cde8f1",
+    "url": "https://example.com/",
+    "user_confirmed_rendering_and_no_flicker": true,
+    "sandbox_policy_unchanged": true,
+    "gpu_hash_guard_unchanged": true,
+    "scope": "current browser with the temporary launcher; final recovery cold boot remains pending"
   }
 }

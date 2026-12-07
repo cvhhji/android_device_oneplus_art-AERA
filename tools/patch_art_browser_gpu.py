@@ -42,6 +42,9 @@ def prepare(android):
     path = root / "jail_main.cpp"
     replace(path, '#include "jail_policy.hpp"\n',
             '#include "jail_policy.hpp"\n#include "art_gpu.hpp"\n#include "art_gpu_verify.hpp"\n')
+    replace(path, '    const_cast<char *>("ZINK_DEBUG=sync,flushsync"),\n',
+            '    const_cast<char *>("ZINK_DEBUG=sync,flushsync"),\n'
+            '    const_cast<char *>("FD_DEV_FEATURES=sysmem_vpc_pos_buf_size=65536:sysmem_vpc_bv_pos_buf_size=32768"),\n')
     replace(path, '  Check(minijail_bind(jail, root.c_str(), "/", 0), "read-only runtime");\n',
             '  Check(minijail_bind(jail, root.c_str(), "/", 0), "read-only runtime");\n'
             '  if (browser) {\n'
