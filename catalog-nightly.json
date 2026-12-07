@@ -1,4 +1,29 @@
 {
   "schema": 1,
-  "devices": {}
+  "devices": {
+    "art": {
+      "version": "R1.0",
+      "build_type": "Beta",
+      "build_time": 1796564297,
+      "filename": "recovery.cpio",
+      "size": 60073753,
+      "sha256": "660d151cb909123ec79b9ebf3075dd68c13170b9aa856ebf864fcb6c6fbb0306",
+      "ota_url": "https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/download/AERA-17.0-24-947dfdc5/recovery.cpio",
+      "fallback_url": "https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/download/AERA-17.0-24-947dfdc5/recovery.cpio",
+      "changelog": [
+        "适配 OnePlus 16 / art / PYB110，使用 AERA 原生界面与功能。",
+        "根据本机 HBP5、WiFi fig 驱动和 OEM 接口适配触摸、无线、图形、音频、振动及充电服务。",
+        "配置 Android 17 的 KeyMint、Gatekeeper、Weaver 和元数据加密；先读取已安装系统的真实安全属性，再启动解密服务。",
+        "同步上游 sideload、指纹认证、EFISP、运行包压缩和硬件依赖 RAM 快照，Root 模块按 6.18 内核筛选。",
+        "配置独立稳定、夜间更新目录，保留机型、TLS、签名、文件大小和 SHA-256 校验，安装器仅更新当前启动槽位。",
+        "更新改为下载签名校验的 recovery.cpio，备份并解包当前启动槽的 vendor_boot，仅替换恢复片段后重新打包写回。",
+        "修正一加 16 的移动网络固件短文件读取、USB 绑定顺序及新版内核的浏览器资源控制接口。",
+        "本版尚待 recovery 实机验证，触摸、网络、指纹和数据解密不能仅凭编译成功认定可用。"
+      ],
+      "payload_type": "vendor_boot_recovery_cpio",
+      "target_partition": "vendor_boot",
+      "signature_url": "https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/download/AERA-17.0-24-947dfdc5/recovery.cpio.sig",
+      "signature_fallback_url": "https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/download/AERA-17.0-24-947dfdc5/recovery.cpio.sig"
+    }
+  }
 }
