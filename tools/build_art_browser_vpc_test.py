@@ -80,6 +80,12 @@ cap = work / "libcap"
 mini = work / "minijail"
 generated = work / "generated"
 generated.mkdir()
+securebits_url = ("https://raw.githubusercontent.com/AERA-Recovery/android_bionic/"
+    "33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82/libc/kernel/uapi/linux/securebits.h")
+with urllib.request.urlopen(securebits_url, timeout=30) as response:
+    securebits_header = response.read()
+(generated / "linux").mkdir()
+(generated / "linux/securebits.h").write_bytes(securebits_header)
 with (generated / "cap_names.list.h").open("w") as output:
     run(["awk", "-f", cap / "generate_cap_names_list.awk", cap / "libcap/include/uapi/linux/capability.h"], output=output)
 run(["cc", "-I" + str(generated), cap / "libcap/_makenames.c", "-o", generated / "makenames"])
@@ -88,7 +94,7 @@ with (generated / "cap_names.h").open("w") as output:
 for item in ("syscalls", "constants"):
     preprocessed = generated / (item + ".i")
     with preprocessed.open("w") as output:
-        run([cc, "-dD", "-E", mini / ("gen_" + item + ".c")], output=output)
+        run([cc, "-I" + str(generated), "-dD", "-E", mini / ("gen_" + item + ".c")], output=output)
     run(["sh", mini / ("gen_" + item + ".sh"), preprocessed, generated / ("lib" + item + ".c")])
 objects = []
 flags = ["-O2", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64", "-DALLOW_DEBUG_LOGGING", "-DALLOW_DUPLICATE_SYSCALLS",
@@ -120,6 +126,7 @@ report = {"source_commit": os.environ["GITHUB_SHA"], "recovery_commit": recovery
     "added_environment": addition.strip(), "ndk_revision": (ndk / "source.properties").read_text(),
     "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
 report["boringssl_build_standard"] = "C++17, matching the pinned headers"
+report["securebits_header"] = {"url": securebits_url, "sha256": hashlib.sha256(securebits_header).hexdigest()}
 (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
 (out / "SOURCE_COMMIT").write_text(os.environ["GITHUB_SHA"] + "\n")
 (out / "SHA256SUMS").write_text(report["binary_sha256"] + "  aera-browser-jail\n")
