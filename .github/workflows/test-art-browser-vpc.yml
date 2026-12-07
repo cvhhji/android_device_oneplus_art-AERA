@@ -1,0 +1,25 @@
+name: Test current art browser VPC configuration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the isolated temporary launcher
+        run: python3 tools/build_art_browser_vpc_test.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: AERA-art-browser-vpc-test-${{ github.sha }}
+          path: |
+            browser-vpc-test/*
+            !browser-vpc-test/sources/**
+          retention-days: 14
+          if-no-files-found: error
