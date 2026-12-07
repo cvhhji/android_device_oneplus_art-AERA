@@ -197,3 +197,12 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Copyright (C) 2026 AERA Recovery Project contributors
 
 SPDX-License-Identifier: Apache-2.0
+# A850 texture query build patch
+
+`tools/patch_art_texture_queries.py` adapts the A850 query-destination fix by
+DeadmanDog from Droid-Deck/Drivers, commit
+`7f25d01c9ff4bf38e20e58768308a2e6d7267452`,
+`patches/scripts/apply_a850_tex_query_half.py`.
+The original script is distributed under GPL-3.0-only. Its license text is
+preserved in `tools/licenses/DroidDeck-GPL-3.0.txt`. The adaptation uses the art
+chip mask and the pinned Mesa compiler source. Mesa retains its own license.

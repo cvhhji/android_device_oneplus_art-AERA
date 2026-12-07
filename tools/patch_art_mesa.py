@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from patch_art_texture_queries import patch as patch_texture_queries, REFERENCE as TEXTURE_QUERY_REFERENCE
 
 
 def patch(root, output):
@@ -37,6 +38,7 @@ def patch(root, output):
         if command_source.count(render_start) != 1:
             raise ValueError("The pinned Mesa rendering mode selector changed")
         commands.write_text(command_source.replace(render_start, render_fixed, 1), newline="\n")
+    patch_texture_queries(root)
     output.write_text(json.dumps({
         "mesa_commit": "406c855703729224ee9eb2cbe9334f687167f99d",
         "kgsl_chip_id": "0x44051431",
@@ -46,6 +48,9 @@ def patch(root, output):
         "devices_sha256": hashlib.sha256(devices.read_bytes()).hexdigest(),
         "ir3_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "commands_sha256": hashlib.sha256(commands.read_bytes()).hexdigest(),
+        "texture_query_workaround": "16-bit A850 query destinations converted back to the original 32-bit result type",
+        "texture_query_reference": TEXTURE_QUERY_REFERENCE,
+        "texture_query_source_sha256": hashlib.sha256((root / "src/freedreno/ir3/ir3_compiler_nir.c").read_bytes()).hexdigest(),
     }, indent=2) + "\n")
 
 

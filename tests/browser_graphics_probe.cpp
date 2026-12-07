@@ -41,7 +41,9 @@ static GLuint Texture(int width, int height, const void* pixels) {
 
 int main(int argc, char** argv) {
     try {
-        Need(argc == 2, "Pass an output PPM path in the diagnostic RAM directory");
+        Need(argc == 2 || argc == 3, "Pass an output PPM path and an optional texture-query test mode");
+        const std::string mode = argc == 3 ? argv[2] : "normal";
+        Need(mode == "normal" || mode == "fragment-size" || mode == "vertex-size" || mode == "texel-fetch", "Unknown graphics diagnostic mode");
         auto get_display = reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
         Need(get_display, "No EGL platform display entry");
         EGLDisplay display = get_display(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr);
@@ -74,6 +76,12 @@ int main(int argc, char** argv) {
         Need(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Incomplete diagnostic framebuffer");
         const char* vertex = "#version 300 es\nprecision highp float;layout(location=0) in vec2 position;layout(location=1) in vec2 texcoord;out highp vec2 uv;uniform mat4 transform;void main(){gl_Position=transform*vec4(position,0.0,1.0);uv=texcoord;}";
         const char* fragment = "#version 300 es\nprecision highp float;in highp vec2 uv;uniform sampler2D image;out vec4 color;void main(){color=texture(image,uv);}";
+        if (mode == "fragment-size")
+            fragment = "#version 300 es\nprecision highp float;precision highp int;uniform highp sampler2D image;out vec4 color;void main(){vec2 size=vec2(textureSize(image,0));color=texture(image,gl_FragCoord.xy/size);}";
+        if (mode == "vertex-size")
+            vertex = "#version 300 es\nprecision highp float;precision highp int;layout(location=0) in vec2 position;layout(location=1) in vec2 texcoord;out highp vec2 uv;uniform mat4 transform;uniform highp sampler2D image;void main(){vec2 scale=vec2(textureSize(image,0))/vec2(1080.0,2100.0);gl_Position=transform*vec4(position*scale,0.0,1.0);uv=texcoord;}";
+        if (mode == "texel-fetch")
+            fragment = "#version 300 es\nprecision highp float;precision highp int;uniform highp sampler2D image;out vec4 color;void main(){color=texelFetch(image,ivec2(gl_FragCoord.xy),0);}";
         const GLuint vs = Shader(GL_VERTEX_SHADER, vertex), fs = Shader(GL_FRAGMENT_SHADER, fragment);
         const GLuint program = glCreateProgram();
         glAttachShader(program, vs);
@@ -132,7 +140,7 @@ int main(int argc, char** argv) {
         eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         eglDestroyContext(display, context);
         eglTerminate(display);
-        std::printf("Pixels: %d; mismatches: %zu\n", width * height, different);
+        std::printf("Mode: %s; Pixels: %d; mismatches: %zu\n", mode.c_str(), width * height, different);
         Need(different == 0, "The textured indexed rectangle was distorted");
         std::puts("PASS: surfaceless EGL, indexed textured geometry, matrix, full-size image and RGBA readback");
         return 0;
