@@ -32,6 +32,11 @@ def prepare(directory, channel):
         raise ValueError("The reviewed GitHub publication differs")
     release = gh_api(f"repos/{REPOSITORY}/releases/tags/{publication['tag']}")
     validation = publication.get("publication_mode") == "ota-validation"
+    stable_validation = publication.get("publication_mode") == "stable-validation"
+    if stable_validation and (channel != "stable" or not publication.get("runtime_acceptance_pending")):
+        raise ValueError("A stable validation publication requires the explicit stable channel and pending acceptance")
+    if publication.get("publication_mode") not in ("formal", "ota-validation", "stable-validation"):
+        raise ValueError("The publication mode is not recognized")
     if validation and (channel != "nightly" or publication.get("validation_round") not in (1, 2)):
         raise ValueError("An OTA validation build may only update the nightly test channel")
     if release["draft"] or release["prerelease"] != validation or release["target_commitish"] != publication["source_commit"]:
@@ -58,6 +63,8 @@ def prepare(directory, channel):
     for name, raw in files.items():
         if channel == "nightly" and name != "catalog-nightly.json":
             continue
+        if channel == "stable" and name != "catalog.json":
+            continue
         catalog = json.loads(raw)
         entry = catalog["devices"]["art"]
         entry["ota_url"] = entry["fallback_url"]
@@ -74,7 +81,7 @@ def main():
     group.add_argument("--initialize", action="store_true")
     group.add_argument("--directory", type=Path)
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--channel", choices=("nightly", "both"), default="both")
+    parser.add_argument("--channel", choices=("stable", "nightly", "both"), default="both")
     options = parser.parse_args()
     if not GIT or not GH or git("remote", "get-url", "origin").rstrip("/").removesuffix(".git") != "https://github.com/" + REPOSITORY:
         raise ValueError("The authorized art repository tools or origin differ")
