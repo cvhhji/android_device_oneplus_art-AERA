@@ -4,7 +4,8 @@ from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
 from patch_art_browser_gpu import prepare as prepare_browser_gpu
 from patch_art_draw_bounds import patch as patch_draw_bounds
-from patch_art_interaction_boost import patch as patch_interaction_boost
+from patch_art_cpu_policy import patch as patch_cpu_policy
+from patch_art_browser_input import patch as patch_browser_input
 
 
 def replace(path, old, new):
@@ -54,8 +55,9 @@ def main():
     if sys.argv[2:] == ["--runtime-only"]:
         return
     prepare_browser_gpu(android)
+    patch_browser_input(android)
     patch_draw_bounds(android)
-    patch_interaction_boost(android)
+    patch_cpu_policy(android)
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",
