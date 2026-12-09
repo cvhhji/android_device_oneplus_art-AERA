@@ -33,68 +33,6 @@
         }
       ]
     },
-    "graphics-config": {
-      "partitions": [
-        {
-          "name": "vendor",
-          "filesystems": [
-            "erofs",
-            "ext4"
-          ]
-        }
-      ],
-      "copies": [
-        {
-          "source": "vendor",
-          "path": "etc/display/camera_alignments.json",
-          "to": "display/camera_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/cpu_alignments.json",
-          "to": "display/cpu_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/default_alignments.json",
-          "to": "display/default_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/display_alignments.json",
-          "to": "display/display_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/formats.json",
-          "to": "display/formats.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/graphics_alignments.json",
-          "to": "display/graphics_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/ubwc_alignments.json",
-          "to": "display/ubwc_alignments.json"
-        },
-        {
-          "source": "vendor",
-          "path": "etc/display/video_alignments.json",
-          "to": "display/video_alignments.json"
-        }
-      ],
-      "allowed_targets": [
-        "/vendor/etc/display"
-      ],
-      "bindings": [
-        {
-          "from": "display",
-          "to": "/vendor/etc/display"
-        }
-      ]
-    },
     "post-decrypt": {
       "ram_links": [
         {
