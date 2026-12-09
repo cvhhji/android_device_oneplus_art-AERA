@@ -211,26 +211,42 @@ jobs:
           df -h "$AERA_ROOT"
 
       - name: Build AERA recovery image and installer ZIP
+        env:
+          # Soong could consume ~12 GiB during graph generation on the hosted
+          # 15 GiB image. Leave headroom for the runner and the native tools.
+          GOMEMLIMIT: 10GiB
+          GOMAXPROCS: "2"
         run: |
+          set -eo pipefail
           cd "$AERA_ROOT"
           export PATH="$HOME/bin:$PATH"
           export OUT_DIR="$AERA_OUT"
           ccache --zero-stats
           source build/envsetup.sh
           lunch twrp_art-bp2a-eng
+          printf 'Go build limits: GOMEMLIMIT=%s GOMAXPROCS=%s\n' "$GOMEMLIMIT" "$GOMAXPROCS"
 
-          m -j1 adbd curl bootctl vendorbootimage &
+          (
+            renice -n 5 -p "$BASHPID" >/dev/null || true
+            m -j1 adbd curl bootctl vendorbootimage
+          ) &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
             if kill -0 "$build_pid" 2>/dev/null; then
-              echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
-              free -h
-              df -h "$AERA_ROOT"
+              printf 'AERA build heartbeat %s: ' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+              awk '/^(MemAvailable|SwapFree):/ {printf "%s %s %s ", $1, $2, $3} END {print ""}' /proc/meminfo
             fi
           done
-          wait "$build_pid"
+          if wait "$build_pid"; then
+            exit 0
+          else
+            status=$?
+            free -h
+            df -h "$AERA_ROOT"
+            sudo dmesg | grep -Ei 'out of memory|oom.kill|killed process' | tail -n 20 || true
+            exit "$status"
+          fi
 
       - name: Retain the native art build before final assembly
         uses: actions/upload-artifact@v7
