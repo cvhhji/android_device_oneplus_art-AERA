@@ -3,11 +3,9 @@ name: Build AERA Recovery art
 on:
   push:
     branches:
-      - aera-art-17.0
-    paths-ignore:
-      - ".github/workflows/**"
-      - "tools/patch_aera_integrations.py"
-      - "tools/prepare_aera_gitee_recovery_assets.py"
+      - qa/art-native-gpu-trial
+    paths:
+      - .github/workflows/build-aera.yml
   workflow_dispatch:
 
 permissions:
@@ -210,43 +208,66 @@ jobs:
           swapon --show
           df -h "$AERA_ROOT"
 
-      - name: Build AERA recovery image and installer ZIP
-        env:
-          # Soong could consume ~12 GiB during graph generation on the hosted
-          # 15 GiB image. Leave headroom for the runner and the native tools.
-          GOMEMLIMIT: 10GiB
-          GOMAXPROCS: "2"
+      - name: Generate the art Soong and Ninja build graph
+        timeout-minutes: 30
         run: |
-          set -eo pipefail
+          cd "$AERA_ROOT"
+          export PATH="$HOME/bin:$PATH"
+          export OUT_DIR="$AERA_OUT"
+          source build/envsetup.sh
+          lunch twrp_art-bp2a-eng
+
+          printf 'Graph phase started at %s\n' "$(date -u +%FT%TZ)"
+          m -j1 --skip-ninja adbd curl bootctl vendorbootimage &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            sleep 45
+            if kill -0 "$build_pid" 2>/dev/null; then
+              printf 'Graph heartbeat %s\n' "$(date -u +%FT%TZ)"
+              grep -E '^(MemAvailable|SwapFree):' /proc/meminfo
+              ps -C soong_build -o pid,stat,etime,time,rss,comm || true
+            fi
+          done
+          if wait "$build_pid"; then
+            test -s "$AERA_OUT/soong/build.twrp_art.ninja"
+            printf 'Graph generation passed at %s (%s)\n' "$(date -u +%FT%TZ)" "$GITHUB_SHA" | tee "$RUNNER_TEMP/aera-build-graph-ok.txt"
+          else
+            rc=$?
+            echo "Graph phase failed with exit status $rc"
+            sudo dmesg | grep -Ei 'out of memory|oom.kill|killed process' | tail -n 20 || true
+            exit "$rc"
+          fi
+
+      - name: Save the art build graph checkpoint
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-graph-ok-${{ github.sha }}
+          path: ${{ runner.temp }}/aera-build-graph-ok.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build AERA recovery image and installer ZIP
+        timeout-minutes: 100
+        run: |
           cd "$AERA_ROOT"
           export PATH="$HOME/bin:$PATH"
           export OUT_DIR="$AERA_OUT"
           ccache --zero-stats
           source build/envsetup.sh
           lunch twrp_art-bp2a-eng
-          printf 'Go build limits: GOMEMLIMIT=%s GOMAXPROCS=%s\n' "$GOMEMLIMIT" "$GOMAXPROCS"
 
-          (
-            renice -n 5 -p "$BASHPID" >/dev/null || true
-            m -j1 adbd curl bootctl vendorbootimage
-          ) &
+          m -j1 adbd curl bootctl vendorbootimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
             if kill -0 "$build_pid" 2>/dev/null; then
-              printf 'AERA build heartbeat %s: ' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              awk '/^(MemAvailable|SwapFree):/ {printf "%s %s %s ", $1, $2, $3} END {print ""}' /proc/meminfo
+              echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
+              free -h
+              df -h "$AERA_ROOT"
             fi
           done
-          if wait "$build_pid"; then
-            exit 0
-          else
-            status=$?
-            free -h
-            df -h "$AERA_ROOT"
-            sudo dmesg | grep -Ei 'out of memory|oom.kill|killed process' | tail -n 20 || true
-            exit "$status"
-          fi
+          wait "$build_pid"
 
       - name: Retain the native art build before final assembly
         uses: actions/upload-artifact@v7
