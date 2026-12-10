@@ -3,11 +3,9 @@ name: Build AERA Recovery art
 on:
   push:
     branches:
-      - aera-art-17.0
-    paths-ignore:
-      - ".github/workflows/**"
-      - "tools/patch_aera_integrations.py"
-      - "tools/prepare_aera_gitee_recovery_assets.py"
+      - qa/art-stock30-graph-control-20261210
+    paths:
+      - .github/workflows/build-aera.yml
   workflow_dispatch:
 
 permissions:
@@ -37,6 +35,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: 8dca0bcc769c1b17f210bf4c32e2003153e25249
+
+      - name: Verify the original device tree checkout
+        run: test "$(git rev-parse HEAD)" = 8dca0bcc769c1b17f210bf4c32e2003153e25249
 
       - name: Check vendor boot preservation and installer tooling
         run: |
@@ -210,113 +212,41 @@ jobs:
           swapon --show
           df -h "$AERA_ROOT"
 
-      - name: Build AERA recovery image and installer ZIP
+      - name: Generate the art Soong and Ninja build graph
+        timeout-minutes: 30
         run: |
           cd "$AERA_ROOT"
           export PATH="$HOME/bin:$PATH"
           export OUT_DIR="$AERA_OUT"
-          ccache --zero-stats
           source build/envsetup.sh
           lunch twrp_art-bp2a-eng
 
-          m -j1 adbd curl bootctl vendorbootimage &
+          printf 'Graph phase started at %s\n' "$(date -u +%FT%TZ)"
+          m -j1 --skip-ninja adbd curl bootctl vendorbootimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
-            sleep 60
+            sleep 45
             if kill -0 "$build_pid" 2>/dev/null; then
-              echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
-              free -h
-              df -h "$AERA_ROOT"
+              printf 'Graph heartbeat %s\n' "$(date -u +%FT%TZ)"
+              grep -E '^(MemAvailable|SwapFree):' /proc/meminfo
+              ps -C soong_build -o pid,stat,etime,time,rss,comm || true
             fi
           done
-          wait "$build_pid"
+          if wait "$build_pid"; then
+            test -s "$AERA_OUT/soong/build.twrp_art.ninja"
+            printf 'Graph generation passed at %s (%s)\n' "$(date -u +%FT%TZ)" "$GITHUB_SHA" | tee "$RUNNER_TEMP/aera-build-graph-ok.txt"
+          else
+            rc=$?
+            echo "Graph phase failed with exit status $rc"
+            sudo dmesg | grep -Ei 'out of memory|oom.kill|killed process' | tail -n 20 || true
+            exit "$rc"
+          fi
 
-      - name: Retain the native art build before final assembly
+      - name: Save the art build graph checkpoint
         uses: actions/upload-artifact@v7
         with:
-          name: AERA-native-art-${{ github.sha }}
-          path: |
-            ${{ env.AERA_OUT }}/target/product/art/vendor_boot.img
-            ${{ env.AERA_OUT }}/target/product/art/AERA-*-art.zip
-            ${{ env.AERA_OUT }}/target/product/art/recovery/root/prop.default
-            ${{ env.AERA_OUT }}/target/product/art/recovery/root/system/bin/aera-vendorboot-update
+          name: AERA-graph-ok-${{ github.sha }}
+          path: ${{ runner.temp }}/aera-build-graph-ok.txt
           if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
+          retention-days: 7
 
-      - name: Report compiler cache statistics
-        if: always()
-        run: ccache --show-stats || true
-
-      - name: Save Android compiler cache
-        if: always() && steps.ccache-restore.outcome == 'success' && steps.ccache-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: ${{ runner.temp }}/aera-ccache
-          key: aera-ccache-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Remove temporary swap space
-        if: success()
-        run: |
-          sudo swapoff /swapfile-extra
-          sudo rm /swapfile-extra
-
-      - name: Assemble and verify the art vendor boot image
-        id: package
-        run: |
-          set -euo pipefail
-          product_dir="$AERA_OUT/target/product/art"
-          release_dir="$RUNNER_TEMP/aera-art-release"
-          mkdir -p "$release_dir"
-          image_name="AERA-art-aera-17.0-vendor_boot.img"
-          zip_name="AERA-art-aera-17.0-recovery.zip"
-          python3 "$GITHUB_WORKSPACE/tools/art_vendor_boot.py" pack \
-            --components "$GITHUB_WORKSPACE/prebuilt/vendor_boot" \
-            --built-vendor-boot "$product_dir/vendor_boot.img" \
-            --output "$release_dir/$image_name" \
-            --report "$release_dir/vendor-boot-verification.json"
-          cp "$product_dir/recovery/root/prop.default" "$release_dir/recovery-build.properties"
-          python3 "$GITHUB_WORKSPACE/tools/prepare_art_ota.py" "$release_dir" "$AERA_ROOT/vendor/recovery/signature"
-          source_zips=("$product_dir"/AERA-*-art.zip)
-          test "${#source_zips[@]}" -eq 1
-          test -f "${source_zips[0]}"
-          package_dir="$RUNNER_TEMP/aera-art-installer"
-          mkdir -p "$package_dir"
-          unzip -q "${source_zips[0]}" -d "$package_dir"
-          rm -f "$package_dir/recovery.img" "$package_dir/vendor_ramdisk_recovery.cpio"
-          cp "$release_dir/recovery.cpio" "$release_dir/recovery.cpio.sig" "$package_dir/"
-          cp "$product_dir/recovery/root/system/bin/aera-vendorboot-update" "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
-          chmod 0755 "$package_dir/META-INF/com/google/android/aera-vendorboot-update"
-          python3 "$GITHUB_WORKSPACE/tools/patch_art_installer.py" "$package_dir"
-          (
-            cd "$package_dir"
-            zip -X -q -r "$release_dir/$zip_name" .
-          )
-          signer_script=$(find "$AERA_ROOT/vendor/recovery" -type f -path '*/signature/sign_zip.sh' -print -quit)
-          test -n "$signer_script"
-          bash "$signer_script" -z "$release_dir/$zip_name"
-          cp "$RUNNER_TEMP/aera-resolved-manifest.xml" "$release_dir/"
-          printf '%s\n' "$GITHUB_SHA" > "$release_dir/SOURCE_COMMIT"
-          cp "$product_dir/recovery/root/prop.default" "$release_dir/recovery-build.properties"
-          (
-            cd "$release_dir"
-            sha256sum "$image_name" "$zip_name" recovery.cpio recovery.cpio.sig > SHA256SUMS
-          )
-          release_tag="AERA-17.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
-          python3 "$GITHUB_WORKSPACE/tools/prepare_aera_catalog.py" \
-            "$release_dir" art "$GITHUB_REPOSITORY" "$GITEE_REPOSITORY" \
-            "$release_tag" "$GITHUB_WORKSPACE/RELEASE_NOTES.md"
-          python3 "$GITHUB_WORKSPACE/tools/prepare_aera_gitee_recovery_assets.py" \
-            "$release_dir" "$RUNNER_TEMP/aera-art-mirror-assets" "$GITEE_REPOSITORY" \
-            "$GITHUB_REPOSITORY" "$release_tag" art
-
-      - name: Save the art recovery image and signed installer
-        if: always() && steps.package.outcome == 'success'
-        uses: actions/upload-artifact@v7
-        with:
-          name: AERA-art-aera-17.0-${{ github.sha }}
-          path: ${{ runner.temp }}/aera-art-release/
-          retention-days: 14
-          compression-level: 0
