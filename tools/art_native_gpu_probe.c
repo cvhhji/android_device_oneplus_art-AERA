@@ -39,7 +39,60 @@ static void *symbol(void *handle, const char *name) {
     return value;
 }
 
-int main(void) {
+static char *read_source(const char *path) {
+    FILE *stream = fopen(path, "rb");
+    if (!stream || fseek(stream, 0, SEEK_END)) fail("shader file");
+    long length = ftell(stream);
+    if (length <= 0 || length > 1048576 || fseek(stream, 0, SEEK_SET)) fail("shader length");
+    char *source = calloc((size_t)length + 1, 1);
+    if (!source || fread(source, 1, (size_t)length, stream) != (size_t)length) fail("shader read");
+    fclose(stream);
+    return source;
+}
+
+static void check_shaders(void *gles, const char *vertex_path, const char *fragment_path) {
+    GLuint (*create)(GLenum) = symbol(gles, "glCreateShader");
+    void (*source)(GLuint, GLsizei, const GLchar *const *, const GLint *) = symbol(gles, "glShaderSource");
+    void (*compile)(GLuint) = symbol(gles, "glCompileShader");
+    void (*status)(GLuint, GLenum, GLint *) = symbol(gles, "glGetShaderiv");
+    void (*shader_log)(GLuint, GLsizei, GLsizei *, GLchar *) = symbol(gles, "glGetShaderInfoLog");
+    GLuint (*program_create)(void) = symbol(gles, "glCreateProgram");
+    void (*attach)(GLuint, GLuint) = symbol(gles, "glAttachShader");
+    void (*link)(GLuint) = symbol(gles, "glLinkProgram");
+    void (*program_status)(GLuint, GLenum, GLint *) = symbol(gles, "glGetProgramiv");
+    void (*program_log)(GLuint, GLsizei, GLsizei *, GLchar *) = symbol(gles, "glGetProgramInfoLog");
+    GLuint shaders[2];
+    const char *paths[2] = {vertex_path, fragment_path};
+    const GLenum types[2] = {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER};
+    for (unsigned int i = 0; i < 2; ++i) {
+        char *text = read_source(paths[i]);
+        shaders[i] = create(types[i]);
+        const char *input = text;
+        source(shaders[i], 1, &input, NULL);
+        printf("SHADER_COMPILE_BEGIN %s\n", paths[i]);
+        compile(shaders[i]);
+        GLint ok = 0;
+        status(shaders[i], GL_COMPILE_STATUS, &ok);
+        char message[4096] = {0};
+        shader_log(shaders[i], sizeof(message), NULL, message);
+        printf("SHADER_COMPILE_RESULT %d %s\n", ok, message);
+        free(text);
+        if (!ok) fail("shader compile");
+    }
+    GLuint program = program_create();
+    attach(program, shaders[0]);
+    attach(program, shaders[1]);
+    puts("SHADER_LINK_BEGIN");
+    link(program);
+    GLint ok = 0;
+    program_status(program, GL_LINK_STATUS, &ok);
+    char message[4096] = {0};
+    program_log(program, sizeof(message), NULL, message);
+    printf("SHADER_LINK_RESULT %d %s\n", ok, message);
+    if (!ok) fail("shader link");
+}
+
+int main(int argc, char **argv) {
     setbuf(stdout, NULL);
     if (access("/vendor/etc/display/formats.json", R_OK)) fail("display formats");
     load("/system/lib64/liblog.so", RTLD_NOW | RTLD_GLOBAL);
@@ -86,6 +139,8 @@ int main(void) {
     EGLContext ctx = context(display, config, EGL_NO_CONTEXT, context_args);
     if (pbuffer == EGL_NO_SURFACE || ctx == EGL_NO_CONTEXT || !current(display, pbuffer, pbuffer, ctx)) fail("eglMakeCurrent");
     printf("GPU_RENDERER %s\n", get_string(GL_RENDERER));
+    printf("GL_VERSION %s\nGLSL_VERSION %s\n", get_string(GL_VERSION), get_string(GL_SHADING_LANGUAGE_VERSION));
+    if (argc == 3) check_shaders(gles, argv[1], argv[2]);
     unsigned char pixel[4] = {0};
     clear_color(0, 1, 0, 1);
     clear(GL_COLOR_BUFFER_BIT);
