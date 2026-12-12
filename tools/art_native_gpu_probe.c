@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 static size_t (*vendor_hash)(const void *, size_t);
+static struct android_namespace_t *graphics_namespace;
 
 __attribute__((visibility("default")))
 size_t art_vendor_hash(const void *, size_t) __asm__("_ZNSt3__113__hash_memoryEPKvm");
@@ -27,7 +28,9 @@ static _Noreturn void fail(const char *stage) {
 }
 
 static void *load(const char *path, int flags) {
-    void *handle = dlopen(path, flags);
+    android_dlextinfo ext = {.flags = ANDROID_DLEXT_USE_NAMESPACE, .library_namespace = graphics_namespace};
+    void *handle = graphics_namespace && !strncmp(path, "/vendor/", 8)
+        ? android_dlopen_ext(path, flags, &ext) : dlopen(path, flags);
     if (!handle) fail(path);
     printf("LOADED %s\n", path);
     return handle;
@@ -102,7 +105,10 @@ int main(int argc, char **argv) {
     typedef bool (*Link)(struct android_namespace_t *, struct android_namespace_t *, const char *);
     Create create = (Create)symbol(api, "android_create_namespace");
     Link link = (Link)symbol(api, "android_link_namespaces");
-    struct android_namespace_t *ns = create("art_gpu_probe_hash", NULL, NULL, 1U, "/vendor/art-abi/lib64", NULL);
+    bool isolated = getenv("AERA_GPU_ISOLATED") && !strcmp(getenv("AERA_GPU_ISOLATED"), "1");
+    const char *vendor_paths = "/vendor/art-abi/lib64:/vendor/lib64:/vendor/lib64/egl:/vendor/lib64/hw:/vendor/aera-art-gpu/lib64";
+    struct android_namespace_t *ns = create("art_gpu_probe_hash", isolated ? vendor_paths : NULL, NULL,
+                                             1U, isolated ? "/vendor" : "/vendor/art-abi/lib64", NULL);
     if (!ns) fail("create namespace");
     if (!link(ns, NULL, "libc.so:libm.so:libdl.so:liblog.so")) fail("link namespace");
     puts("NAMESPACE_READY");
@@ -113,6 +119,10 @@ int main(int argc, char **argv) {
     Dl_info owner;
     if (!dladdr((void *)vendor_hash, &owner) || !owner.dli_fname || strcmp(owner.dli_fname, "/vendor/art-abi/lib64/libc++.so")) fail("hash owner");
     printf("HASH_READY %s %zx\n", owner.dli_fname, vendor_hash("aera", 4));
+    if (isolated) {
+        graphics_namespace = ns;
+        puts("GRAPHICS_NAMESPACE_ISOLATED");
+    }
     void *egl = load("/vendor/lib64/egl/libEGL_adreno.so", RTLD_NOW | RTLD_GLOBAL);
     void *gles = load("/vendor/lib64/egl/libGLESv2_adreno.so", RTLD_NOW | RTLD_GLOBAL);
     void *window = load("/vendor/art-abi/lib64/libnativewindow.so", RTLD_NOW | RTLD_GLOBAL);
