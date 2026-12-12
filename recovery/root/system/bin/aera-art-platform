@@ -39,7 +39,6 @@ fi
 if ! (mkdir -p /vendor/etc/display && /system/bin/aera-runtime-stage /vendor/etc/aera-art-gpu-runtime.json graphics-config >/dev/null); then
     echo "AERA: stock graphics formats not staged; native GPU must fall back" >&2
 fi
-# Expose only the graphics ABI absent from the ordinary Recovery paths.
 graphics_libs=/vendor/aera-art-gpu/lib64
 if mkdir -p "$graphics_libs"; then
     for name in libnativewindow.so libui.so android.hardware.graphics.allocator@2.0.so \

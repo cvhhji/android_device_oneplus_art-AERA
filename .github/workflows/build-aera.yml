@@ -210,27 +210,28 @@ jobs:
           swapon --show
           df -h "$AERA_ROOT"
 
-      - name: Build AERA recovery image and installer ZIP
-        run: |
-          cd "$AERA_ROOT"
-          export PATH="$HOME/bin:$PATH"
-          export OUT_DIR="$AERA_OUT"
-          ccache --zero-stats
-          source build/envsetup.sh
-          lunch twrp_art-bp2a-eng
+      - name: Generate the art Soong and Ninja build graph
+        timeout-minutes: 50
+        run: bash tools/run_art_build.sh graph
 
-          m -j1 adbd curl bootctl vendorbootimage &
-          build_pid=$!
-          while kill -0 "$build_pid" 2>/dev/null; do
-            sleep 60
-            if kill -0 "$build_pid" 2>/dev/null; then
-              echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
-              free -h
-              df -h "$AERA_ROOT"
-            fi
-          done
-          wait "$build_pid"
+      - name: Build AERA recovery image and installer ZIP
+        timeout-minutes: 155
+        run: |
+          ccache --zero-stats
+          bash tools/run_art_build.sh native
+
+      - name: Retain build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-build-diagnostics-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aera-build-diagnostics/
+            ${{ env.AERA_OUT }}/soong/soong.log
+            ${{ env.AERA_OUT }}/soong/soong_build_metrics.pb
+            ${{ env.AERA_OUT }}/soong/soong_metrics
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Retain the native art build before final assembly
         uses: actions/upload-artifact@v7
