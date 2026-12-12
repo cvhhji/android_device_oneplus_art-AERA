@@ -20,7 +20,7 @@ size_t art_vendor_hash(const void *bytes, size_t length) {
     return vendor_hash(bytes, length);
 }
 
-static void fail(const char *stage) {
+static _Noreturn void fail(const char *stage) {
     const char *error = dlerror();
     fprintf(stderr, "FAIL %s: %s\n", stage, error ? error : "no loader error");
     exit(1);
@@ -74,7 +74,7 @@ int main(void) {
     void (*clear)(GLbitfield) = symbol(gles, "glClear");
     void (*read_pixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *) = symbol(gles, "glReadPixels");
     EGLDisplay display = get_display(EGL_DEFAULT_DISPLAY);
-    EGLint major, minor, count;
+    EGLint major = 0, minor = 0, count = 0;
     if (display == EGL_NO_DISPLAY || !initialize(display, &major, &minor)) fail("eglInitialize");
     printf("EGL_READY %d.%d\n", major, minor);
     EGLint config_args[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE};
