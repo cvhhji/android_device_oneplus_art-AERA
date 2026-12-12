@@ -106,11 +106,15 @@ int main(int argc, char **argv) {
     Create create = (Create)symbol(api, "android_create_namespace");
     Link link = (Link)symbol(api, "android_link_namespaces");
     bool isolated = getenv("AERA_GPU_ISOLATED") && !strcmp(getenv("AERA_GPU_ISOLATED"), "1");
-    const char *vendor_paths = "/vendor/art-abi/lib64:/vendor/lib64:/vendor/lib64/egl:/vendor/lib64/hw:/vendor/aera-art-gpu/lib64";
+    const char *stock_paths = getenv("AERA_GPU_STOCK_PATH");
+    if (!stock_paths) stock_paths = "/vendor/art-abi/lib64";
+    char vendor_paths[4096];
+    int written = snprintf(vendor_paths, sizeof(vendor_paths), "%s:/vendor/lib64:/vendor/lib64/egl:/vendor/lib64/hw:/vendor/aera-art-gpu/lib64", stock_paths);
+    if (written < 0 || (size_t)written >= sizeof(vendor_paths)) fail("namespace path length");
     struct android_namespace_t *ns = create("art_gpu_probe_hash", isolated ? vendor_paths : NULL, NULL,
-                                             1U, isolated ? "/vendor" : "/vendor/art-abi/lib64", NULL);
+                                             1U, isolated ? "/vendor:/tmp" : "/vendor/art-abi/lib64", NULL);
     if (!ns) fail("create namespace");
-    if (!link(ns, NULL, "libc.so:libm.so:libdl.so:liblog.so")) fail("link namespace");
+    if (!link(ns, NULL, "libc.so:libm.so:libdl.so:liblog.so:libdl_android.so:ld-android.so")) fail("link namespace");
     puts("NAMESPACE_READY");
     android_dlextinfo ext = {.flags = ANDROID_DLEXT_USE_NAMESPACE, .library_namespace = ns};
     void *stock = android_dlopen_ext("/vendor/art-abi/lib64/libc++.so", RTLD_NOW | RTLD_LOCAL, &ext);
