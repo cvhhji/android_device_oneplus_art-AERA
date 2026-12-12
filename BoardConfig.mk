@@ -190,11 +190,11 @@ AERA_DEFAULT_LANGUAGE := zh_CN
 AERA_DEFAULT_TIMEZONE := TAIST-8
 AERA_EXTRA_LANGUAGES := true
 AERA_LOAD_VENDOR_MODULES := "oplus_bsp_tp_common.ko oplus_bsp_tp_custom.ko oplus_bsp_tp_notify.ko oplus_hbp_core.ko oplus_bsp_tp_hbp_goodix_gt99x6.ko oplus_bsp_tp_hbp_oplus_t_series.ko oplus_bsp_tp_hbp_syna_s3910.ko oplus_chg_v2.ko nxp-nci.ko"
-AERA_LOAD_VENDOR_MODULES := "$(subst ",,$(AERA_LOAD_VENDOR_MODULES)) audio_pkt_dlkm.ko q6_dlkm.ko adsp_loader_dlkm.ko pinctrl_lpi_dlkm.ko stub_dlkm.ko swr_haptics_dlkm.ko hdmi_dlkm.ko lpass_cdc_wsa2_macro_dlkm.ko lpass_cdc_wsa_macro_dlkm.ko lpass_cdc_va_macro_dlkm.ko lpass_cdc_rx_macro_dlkm.ko lpass_cdc_tx_macro_dlkm.ko lpass_bt_swr_dlkm.ko machine_dlkm.ko oplus_audio_extend.ko oplus_audio_tfa98xx.ko oplus_audio_daemon.ko oplus_audio_netlink.ko frpc-adsprpc.ko"
+AERA_LOAD_VENDOR_MODULES := "$(subst ",,$(AERA_LOAD_VENDOR_MODULES)) msm_kgsl.ko audio_pkt_dlkm.ko q6_dlkm.ko adsp_loader_dlkm.ko pinctrl_lpi_dlkm.ko stub_dlkm.ko swr_haptics_dlkm.ko hdmi_dlkm.ko lpass_cdc_wsa2_macro_dlkm.ko lpass_cdc_wsa_macro_dlkm.ko lpass_cdc_va_macro_dlkm.ko lpass_cdc_rx_macro_dlkm.ko lpass_cdc_tx_macro_dlkm.ko lpass_bt_swr_dlkm.ko machine_dlkm.ko oplus_audio_extend.ko oplus_audio_tfa98xx.ko oplus_audio_daemon.ko oplus_audio_netlink.ko frpc-adsprpc.ko"
 
 
 
-AERA_POST_DECRYPT_MODULES := "smem-mailbox.ko cnss_prealloc.ko cnss_utils.ko cnss_plat_ipc_qmi_svc.ko cnss_nl.ko wlan_firmware_service.ko cnss2.ko rfkill.ko btpower.ko bt_fm_swr.ko msm_kgsl.ko cfg80211.ko gsim.ko rmnet_mem.ko ipam.ko qca_cld3_fig_v2.ko panel_event_notifier.ko oplus_bsp_uff_fp_driver.ko"
+AERA_POST_DECRYPT_MODULES := "smem-mailbox.ko cnss_prealloc.ko cnss_utils.ko cnss_plat_ipc_qmi_svc.ko cnss_nl.ko wlan_firmware_service.ko cnss2.ko rfkill.ko btpower.ko bt_fm_swr.ko cfg80211.ko gsim.ko rmnet_mem.ko ipam.ko qca_cld3_fig_v2.ko panel_event_notifier.ko oplus_bsp_uff_fp_driver.ko"
 AERA_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 AERA_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID := true
 AERA_USE_TOOLBOX := true

@@ -60,6 +60,9 @@ def main():
     patch_browser_input(android)
     patch_draw_bounds(android)
     patch_cpu_policy(android)
+    replace(android / "vendor/recovery/aera_soong_config.mk",
+            "    AERA_UI_ADAPTIVE_RESOLUTION \\\n",
+            "    AERA_UI_ADAPTIVE_RESOLUTION \\\n    AERA_DRM_FIXED_REFRESH_RATE \\\n")
     patch_tftp(android / "external/aera_tqftpserv/tqftpserv.c")
     patch_browser_cgroups(root / "aeraui/features/browser/jail_main.cpp")
     replace(android / "external/boringssl/Android.bp",
