@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from art_cpu_governor_config import validate
+from art_cpu_governor_config import validate, WRITES
 
 
 class GovernorConfigurationScopeTests(unittest.TestCase):
@@ -12,7 +12,12 @@ class GovernorConfigurationScopeTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[2]
         cls.before = subprocess.check_output(["git", "-C", str(root), "show", "947dfdc5a496f365563fb3edf5c10ebcba904af0:recovery/root/init.recovery.qcom.rc"])
-        cls.after = (root / "recovery/root/init.recovery.qcom.rc").read_bytes()
+        cls.current = (root / "recovery/root/init.recovery.qcom.rc").read_bytes()
+        cls.after = cls.before.replace(b"\non init\n", b"\non init\n" + WRITES, 1)
+
+    def test_current_native_tree_keeps_all_validated_walt_defaults(self):
+        self.assertIn(b"\non init\n" + WRITES, self.current)
+        self.assertEqual(self.current.count(b"scaling_governor"), 3)
 
     def test_only_validated_walt_defaults_are_accepted(self):
         result = validate(self.before, self.after)

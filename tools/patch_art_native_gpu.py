@@ -11,7 +11,7 @@ def replace_exact(text: str, old: str, new: str, path: Path) -> str:
 
 def patch(root: Path) -> None:
     renderer = root / "aeraui/core/gpu_renderer.cpp"
-    paths = (renderer, root / "Android.mk", root / "etc/init.rc")
+    paths = (renderer, root / "Android.mk", root / "etc/init.rc", root / "twrp.cpp")
     original = {path: path.read_text(encoding="utf-8") for path in paths}
     pending = original.copy()
 
@@ -29,11 +29,19 @@ def patch(root: Path) -> None:
                   'constexpr char kNativeWindowLibrary[] = "/vendor/art-abi/lib64/libnativewindow.so";')
     anchor = "  egl_library_ = dlopen(kEglDriver, RTLD_NOW | RTLD_GLOBAL);"
     replace(renderer, anchor, """  if (access("/vendor/etc/display/formats.json", R_OK) != 0 ||
+      access("/vendor/aera-art-gpu/lib64/libllvm-qgl.so", R_OK) != 0 ||
       !PrepareArtGpuHash()) {
     __android_log_print(ANDROID_LOG_WARN, kLogTag,
                         "PYB110 graphics prerequisites unavailable; using software");
     return false;
   }
+""" + anchor)
+    anchor = "  auto allocate_buffer = reinterpret_cast<AllocateHardwareBuffer>(\n"
+    replace(renderer, anchor, """  if (!PrepareArtGpuCompiler()) {
+    Shutdown();
+    return false;
+  }
+
 """ + anchor)
     fallback = '''  // Some recovery device trees package the matching native-window runtime in
   // /system as well: inspecting Android's vendor partition temporarily hides
@@ -55,6 +63,11 @@ def patch(root: Path) -> None:
     replace(root / "etc/init.rc", anchor, anchor +
                   "    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/egl:"
                   "/vendor/lib64/hw:/vendor/aera-art-gpu/lib64\n")
+    anchor = "\tgui_init();\n"
+    replace(root / "twrp.cpp", anchor, """\tif (TWFunc::Exec_Cmd("/system/bin/sh /system/bin/aera-art-graphics") != 0) {
+\t\tLOGINFO("ART graphics runtime unavailable; using software rendering.\\n");
+\t}
+""" + anchor)
 
     anchor = "  next_buffer_ = 1U - index;\n"
     replace(renderer, anchor, """  static bool first_panel_frame = true;

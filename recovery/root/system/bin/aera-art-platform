@@ -36,9 +36,6 @@ if ! grep -q ' /mnt/vendor/persist ' /proc/mounts; then
     mount -t ext4 -o ro,nosuid,nodev,noatime /dev/block/by-name/persist /mnt/vendor/persist
 fi
 /system/bin/aera-runtime-stage /vendor/etc/aera-runtime.json firmware >/dev/null
-if ! (mkdir -p /vendor/etc/display && /system/bin/aera-runtime-stage /vendor/etc/aera-art-gpu-runtime.json graphics-config >/dev/null); then
-    echo "AERA: stock graphics formats not staged; native GPU must fall back" >&2
-fi
 graphics_libs=/vendor/aera-art-gpu/lib64
 if mkdir -p "$graphics_libs"; then
     for name in libnativewindow.so libui.so android.hardware.graphics.allocator@2.0.so \

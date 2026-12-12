@@ -52,15 +52,25 @@
           "source": "vendor",
           "path": "etc/display/video_alignments.json",
           "to": "display/video_alignments.json"
+        },
+        {
+          "source": "vendor",
+          "path": "lib64/libllvm-qgl.so",
+          "to": "lib64/libllvm-qgl.so"
         }
       ],
       "allowed_targets": [
-        "/vendor/etc/display"
+        "/vendor/etc/display",
+        "/vendor/aera-art-gpu/lib64/libllvm-qgl.so"
       ],
       "bindings": [
         {
           "from": "display",
           "to": "/vendor/etc/display"
+        },
+        {
+          "from": "lib64/libllvm-qgl.so",
+          "to": "/vendor/aera-art-gpu/lib64/libllvm-qgl.so"
         }
       ]
     }

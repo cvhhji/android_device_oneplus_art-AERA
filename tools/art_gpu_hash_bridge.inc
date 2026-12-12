@@ -39,6 +39,16 @@ ArtHash ArtGpuHash() {
 bool PrepareArtGpuHash() {
   return ArtGpuHash() != nullptr;
 }
+
+bool PrepareArtGpuCompiler() {
+  static void* const compiler = dlopen(
+      "/vendor/aera-art-gpu/lib64/libllvm-qgl.so", RTLD_NOW | RTLD_LOCAL);
+  if (compiler == nullptr) {
+    __android_log_print(ANDROID_LOG_WARN, "AeraGpu",
+                        "PYB110 shader compiler unavailable: %s", dlerror());
+  }
+  return compiler != nullptr;
+}
 }
 
 extern "C" __attribute__((visibility("default")))

@@ -1,0 +1,17 @@
+#!/system/bin/sh
+set -eu
+PATH=/system/bin:/sbin
+export PATH
+setprop vendor.aera.art.graphics_ready 0
+mkdir -p /vendor/etc/display /vendor/aera-art-gpu/lib64
+/system/bin/aera-runtime-stage /vendor/etc/aera-art-gpu-runtime.json graphics-config >/dev/null
+[ -r /vendor/etc/display/formats.json ]
+[ -r /vendor/aera-art-gpu/lib64/libllvm-qgl.so ]
+setprop vendor.aera.art.graphics_staged 1
+attempt=0
+while ! service check android.hardware.graphics.allocator.IAllocator/default 2>/dev/null | grep -q ': found'; do
+    attempt=$((attempt + 1))
+    [ "$attempt" -lt 50 ] || exit 1
+    sleep 0.1
+done
+setprop vendor.aera.art.graphics_ready 1

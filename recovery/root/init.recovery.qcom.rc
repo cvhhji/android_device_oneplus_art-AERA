@@ -33,8 +33,10 @@ on property:vendor.aera.art.platform_ready=1 && property:init.svc.servicemanager
     start aera-art-touch-daemon
     start vendor.touch-aidl-2
     start vendor.health-default
-    start aera-graphics-allocator
     start vendor.oplus.vibrator
+
+on property:vendor.aera.art.graphics_staged=1 && property:init.svc.servicemanager=running
+    start aera-graphics-allocator
 
 on property:post.decrypt.modules=true
     start aera-audio-bootstrap
