@@ -5,6 +5,17 @@ export PATH
 setprop vendor.aera.art.graphics_ready 0
 mkdir -p /vendor/etc/display /vendor/aera-art-gpu/lib64
 /system/bin/aera-runtime-stage /vendor/etc/aera-art-gpu-runtime.json graphics-config >/dev/null
+for name in libnativewindow.so libui.so android.hardware.graphics.allocator@2.0.so \
+            android.hardware.graphics.allocator@3.0.so android.hardware.graphics.allocator@4.0.so \
+            vendor.qti.hardware.display.snapalloc-impl.so; do
+    src="/vendor/art-abi/lib64/$name"
+    dst="/vendor/aera-art-gpu/lib64/$name"
+    if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+        ln -s "$src" "$dst"
+    fi
+done
+[ -r /vendor/aera-art-gpu/lib64/libnativewindow.so ]
+[ -r /vendor/aera-art-gpu/lib64/libui.so ]
 [ -r /vendor/etc/display/formats.json ]
 [ -r /vendor/aera-art-gpu/lib64/libllvm-qgl.so ]
 setprop vendor.aera.art.graphics_staged 1
