@@ -1,1 +1,0 @@
-from patch_ui_interaction_policy import patch

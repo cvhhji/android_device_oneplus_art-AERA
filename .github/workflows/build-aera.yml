@@ -60,6 +60,14 @@ jobs:
       - name: Build the pinned packaging XZ encoder
         run: bash tools/prepare_art_xz.sh
 
+      - name: Verify UI CPU interaction and GPU file guards
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/ui_interaction_policy.cpp -o "$RUNNER_TEMP/ui-interaction-policy"
+          "$RUNNER_TEMP/ui-interaction-policy"
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_browser_gpu_verify.cpp -lcrypto -o "$RUNNER_TEMP/gpu-file-check"
+          sudo "$RUNNER_TEMP/gpu-file-check"
+
       - name: Verify deferred vendor ramdisk compression integration
         run: python3 -B -m unittest discover -s tools/tests -p test_art_build_integration.py -v
 

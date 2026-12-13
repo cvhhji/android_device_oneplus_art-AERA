@@ -4,7 +4,7 @@ from patch_art_tftp import patch as patch_tftp
 from patch_art_browser_cgroups import patch as patch_browser_cgroups
 from patch_art_browser_gpu import prepare as prepare_browser_gpu
 from patch_art_draw_bounds import patch as patch_draw_bounds
-from patch_art_cpu_policy import patch as patch_cpu_policy
+from patch_ui_interaction_policy import patch as patch_cpu_policy
 from patch_art_browser_input import patch as patch_browser_input
 from patch_art_native_gpu import patch as patch_native_gpu
 
