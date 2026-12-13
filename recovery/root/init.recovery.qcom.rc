@@ -3,6 +3,8 @@ import /init.recovery.fingerprint.rc
 
 on early-init
     mkdir /dev/socket 0775 root system
+    mkdir /vendor/aera-art-gpu 0755 root root
+    mkdir /vendor/aera-art-gpu/lib64 0755 root root
     setprop vendor.gralloc.enable_snapalloc true
 
 on init
