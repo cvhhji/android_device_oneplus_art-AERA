@@ -21,9 +21,10 @@
 - Wi-Fi、SIM 数据、振动、充电状态与指纹屏幕解锁。
 - Adreno 850 浏览器图形适配，以及使用本机 PAL/AGM 路由的音频播放。
 - Root 管理、EFISP、签名插件和在线更新。
-- CPU 默认使用 `walt` 调速器，移除界面交互的 CPU/GPU 强制提频。
+- CPU 默认使用 `walt`；120 Hz 显示、原生 Adreno 绘制与显示栅栏提交。
+- 交互时大核短时提升到 3.1104 GHz、GPU 到 578 MHz，按本机频率表校验；停手后恢复原下限和线程亲和性。
 
-此前版本已完成主界面、触摸、密码解密、MTP/ADB 共存、音频和 Fastbootd 等实机检查；指纹、备份还原及旁载也有单项验证记录。最新构建的浏览器点击坐标和取消强制提频仍待安装后验证，完整双卡网络矩阵等未完成项目不视为已验收。各版本结果见 [发布说明](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases)。
+此前版本已完成主界面、触摸、密码解密、MTP/ADB 共存、音频和 Fastbootd 等实机检查；指纹、备份还原及旁载也有单项验证记录。显示栅栏与短时频率策略已通过临时组件实测，连续拖动约 103–118 fps；完整镜像冷启动仍需单独验收，完整双卡网络矩阵等未完成项目不视为已验收。各版本结果见 [发布说明](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases)。
 
 ## 下载与更新
 
@@ -40,12 +41,12 @@
 
 签名安装 ZIP 使用同一更新逻辑。无法确认槽位或校验失败时停止安装。原镜像备份位于内部存储 `AERA/Backups/vendor_boot/`。安装前关闭 SIM 数据连接，保留 Wi-Fi。
 
-稳定与每夜目录分别位于独立的 `aera-recovery-assets` 分支：
+更新优先读取 Gitee 目录，失败后回退 GitHub 最新正式 Release 中的同名目录：
 
-- [稳定版目录](https://raw.githubusercontent.com/cvhhji/android_device_oneplus_art-AERA/aera-recovery-assets/catalog.json)
-- [每夜版目录](https://raw.githubusercontent.com/cvhhji/android_device_oneplus_art-AERA/aera-recovery-assets/catalog-nightly.json)
+- [稳定版目录](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/latest/download/catalog.json)
+- [每夜版目录](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases/latest/download/catalog-nightly.json)
 
-更新优先使用 GitHub，Gitee 同名目录作为备用。目前 Gitee 的最新资产同步尚未完成，GitHub 可独立提供更新。稳定通道如投放待验证构建，会在发布说明中明确标注。
+GitHub 无需额外的资产分支。Gitee 镜像仍使用自己的资产分支，下载失败后回退 GitHub Release。稳定与每夜目录独立维护，夜间测试包不会覆盖稳定通道。稳定通道如投放待验证构建，会在发布说明中明确标注。
 
 ## 构建与产物
 
@@ -55,8 +56,10 @@
 
 - `AERA-art-aera-17.0-vendor_boot.img`
 - `AERA-art-aera-17.0-recovery.zip`
-- `recovery.cpio`、`recovery.cpio.sig`、`SHA256SUMS` 和 `SOURCE_COMMIT`。
-- 精确依赖清单、构建信息及封装核验报告。
+- `recovery.cpio`、`recovery.cpio.sig` 和 `SHA256SUMS`。
+- 稳定版与每夜版更新目录。
+
+精确源码、依赖清单、构建属性和封装核验报告保留在 GitHub Actions 产物中。
 
 编译、产物核验、通道发布和实机验收分别进行。发布标签始终指向实际编译源码，README 更新不会改变镜像来源。硬件依赖清单位于 `prebuilt/art-hardware.json`，共享签名插件沿用 infiniti 插件源。
 

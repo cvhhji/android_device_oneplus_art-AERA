@@ -7,6 +7,7 @@ from patch_art_draw_bounds import patch as patch_draw_bounds
 from patch_ui_interaction_policy import patch as patch_cpu_policy
 from patch_art_browser_input import patch as patch_browser_input
 from patch_art_native_gpu import patch as patch_native_gpu
+from patch_gpu_present_pipeline import patch as patch_gpu_present_pipeline
 
 
 def replace(path, old, new):
@@ -56,6 +57,7 @@ def main():
     if sys.argv[2:] == ["--runtime-only"]:
         return
     patch_native_gpu(root)
+    patch_gpu_present_pipeline(android)
     prepare_browser_gpu(android)
     patch_browser_input(android)
     patch_draw_bounds(android)

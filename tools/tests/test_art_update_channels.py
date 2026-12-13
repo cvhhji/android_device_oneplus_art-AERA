@@ -39,8 +39,9 @@ class UpdateChannelPublicationTests(unittest.TestCase):
         result = self.check_mode(True, "nightly")
         self.assertEqual(set(result), {"catalog-nightly.json"})
         entry = json.loads(result["catalog-nightly.json"])["devices"]["art"]
-        self.assertEqual(entry["ota_url"], entry["fallback_url"])
-        self.assertNotIn("ota_parts", entry)
+        self.assertEqual(entry["ota_url"], "old")
+        self.assertEqual(entry["signature_url"], "old")
+        self.assertEqual(entry["ota_parts"], ["old"])
 
     def test_ota_validation_cannot_promote_the_stable_channel(self):
         with self.assertRaises(ValueError):
@@ -48,6 +49,18 @@ class UpdateChannelPublicationTests(unittest.TestCase):
 
     def test_formal_release_updates_both_channels(self):
         self.assertEqual(set(self.check_mode(False, "both")), set(catalog_tool.NAMES))
+
+    def test_new_stable_release_preserves_the_existing_nightly_channel(self):
+        selected = {"catalog.json": b"new stable"}
+        previous = {"catalog.json": b"old stable", "catalog-nightly.json": b"old nightly"}
+        self.assertEqual(catalog_tool.channel_files(selected, previous),
+                         {"catalog.json": b"new stable", "catalog-nightly.json": b"old nightly"})
+
+    def test_nightly_release_preserves_the_stable_channel(self):
+        selected = {"catalog-nightly.json": b"new nightly"}
+        previous = {"catalog.json": b"old stable", "catalog-nightly.json": b"old nightly"}
+        self.assertEqual(catalog_tool.channel_files(selected, previous),
+                         {"catalog.json": b"old stable", "catalog-nightly.json": b"new nightly"})
 
 
 if __name__ == "__main__":
