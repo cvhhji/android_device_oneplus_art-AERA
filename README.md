@@ -21,15 +21,11 @@
 - Wi-Fi、SIM 数据、振动、充电状态与指纹屏幕解锁。
 - Adreno 850 浏览器图形适配，以及使用本机 PAL/AGM 路由的音频播放。
 - Root 管理、EFISP、签名插件和在线更新。
-- CPU 默认使用 `walt` 调速器，移除界面交互的 CPU/GPU 强制提频。
-
-此前版本已完成主界面、触摸、密码解密、MTP/ADB 共存、音频和 Fastbootd 等实机检查；指纹、备份还原及旁载也有单项验证记录。最新构建的浏览器点击坐标和取消强制提频仍待安装后验证，完整双卡网络矩阵等未完成项目不视为已验收。各版本结果见 [发布说明](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases)。
+- 原生 Adreno GPU 界面绘制与 120 Hz 显示；CPU 优先使用 `walt`，交互时短时提频，空闲后恢复原频率下限。
 
 ## 下载与更新
 
-从 [GitHub Releases](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases) 获取完整 `vendor_boot` 镜像、签名安装 ZIP、`recovery.cpio`、签名与摘要。
-
-一加 16 没有独立 `recovery` 分区。AERA 的恢复内容封装在 `vendor_boot` 内名为 `recovery`、类型为 2 的片段中；不能使用 `fastboot flash recovery` 安装。
+版本发布与更新记录见 [GitHub Releases](https://github.com/cvhhji/android_device_oneplus_art-AERA/releases)。本机的恢复环境封装在 `vendor_boot` 中，在线更新替换其中的 `recovery.cpio`。
 
 已安装 AERA 时，在“检查更新”选择稳定版或每夜版，下载并安装。在线更新流程为：
 
@@ -40,25 +36,7 @@
 
 签名安装 ZIP 使用同一更新逻辑。无法确认槽位或校验失败时停止安装。原镜像备份位于内部存储 `AERA/Backups/vendor_boot/`。安装前关闭 SIM 数据连接，保留 Wi-Fi。
 
-稳定与每夜目录分别位于独立的 `aera-recovery-assets` 分支：
-
-- [稳定版目录](https://raw.githubusercontent.com/cvhhji/android_device_oneplus_art-AERA/aera-recovery-assets/catalog.json)
-- [每夜版目录](https://raw.githubusercontent.com/cvhhji/android_device_oneplus_art-AERA/aera-recovery-assets/catalog-nightly.json)
-
-更新优先使用 GitHub，Gitee 同名目录作为备用。目前 Gitee 的最新资产同步尚未完成，GitHub 可独立提供更新。稳定通道如投放待验证构建，会在发布说明中明确标注。
-
-## 构建与产物
-
-使用 [GitHub Actions](https://github.com/cvhhji/android_device_oneplus_art-AERA/actions/workflows/build-aera.yml) 的 **Build AERA Recovery art** 工作流，推送 `aera-art-17.0` 的有效构建变更或手动运行。AERA 构建平台沿用上游 Android 16 分支，本机 OEM 服务和库按 Android 17 接口适配。
-
-主要交付文件为：
-
-- `AERA-art-aera-17.0-vendor_boot.img`
-- `AERA-art-aera-17.0-recovery.zip`
-- `recovery.cpio`、`recovery.cpio.sig`、`SHA256SUMS` 和 `SOURCE_COMMIT`。
-- 精确依赖清单、构建信息及封装核验报告。
-
-编译、产物核验、通道发布和实机验收分别进行。发布标签始终指向实际编译源码，README 更新不会改变镜像来源。硬件依赖清单位于 `prebuilt/art-hardware.json`，共享签名插件沿用 infiniti 插件源。
+更新目录优先读取 [Gitee 镜像](https://gitee.com/zaomi/android_device_oneplus_art-AERA)，读取失败后回退 GitHub Release。稳定版与每夜版独立维护。
 
 ## 上游与致谢
 
@@ -66,5 +44,3 @@
 - [上游 infiniti 设备树](https://github.com/AERA-Recovery/android_device_oneplus_infiniti-AERA)
 - [本人的 infiniti 适配仓库](https://github.com/cvhhji/android_device_oneplus_infiniti-AERA)
 - Skyward 设备参考及相关开源项目贡献者。
-
-本 README 参考上游的设备信息、硬件支持和构建结构，并按 art 的硬件与 `vendor_boot` 布局重新整理。
